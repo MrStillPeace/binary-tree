@@ -28,6 +28,7 @@
     btnRecord: document.getElementById('btnRecord'),
     btnExitRecord: document.getElementById('btnExitRecord'),
     progressFill: document.getElementById('progressFill'),
+    mobileViewBtns: Array.from(document.querySelectorAll('.mview-btn')),
 
     tabs: Array.from(document.querySelectorAll('.code-tab')),
     tabPanels: {
@@ -198,17 +199,20 @@
       targetRow.classList.add('is-active');
     }
 
-    const offsetY = (lineNumber - 1) * CODE_LINE_HEIGHT;
+    const cssLineHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--line-height')) || CODE_LINE_HEIGHT;
+    const offsetY = targetRow ? Math.max(0, targetRow.offsetTop - 12) : (lineNumber - 1) * cssLineHeight;
     bar.style.transform = `translateY(${offsetY}px)`;
     bar.classList.add('visible');
 
     // Smooth auto-scroll agar fungsi & baris aktif selalu di tengah nyaman
     const vpHeight = el.codeViewport.clientHeight;
-    const targetTop = Math.max(0, offsetY + 12 - vpHeight * 0.42);
-    el.codeViewport.scrollTo({
-      top: targetTop,
-      behavior: 'smooth'
-    });
+    if (vpHeight > 0) {
+      const targetTop = Math.max(0, offsetY + 12 - vpHeight * 0.42);
+      el.codeViewport.scrollTo({
+        top: targetTop,
+        behavior: 'smooth'
+      });
+    }
   }
 
   // =========================================================================
@@ -1039,6 +1043,58 @@
 
     el.btnRecord.addEventListener('click', () => setRecordMode(true));
     el.btnExitRecord.addEventListener('click', () => setRecordMode(false));
+
+    // Pengalih tampilan khusus layar HP (Bagi 2 / Pohon / Kode)
+    el.mobileViewBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.view || 'split';
+        el.appRoot.classList.remove('mobile-view-split', 'mobile-view-visual', 'mobile-view-code');
+        if (mode !== 'split') {
+          el.appRoot.classList.add(`mobile-view-${mode}`);
+        }
+        el.mobileViewBtns.forEach((b) => b.classList.toggle('active', b === btn));
+
+        if (mode !== 'visual') {
+          const step = steps[currentStepIdx];
+          if (step) {
+            requestAnimationFrame(() => highlightCodeLine(step.file, step.line));
+          }
+        }
+      });
+    });
+
+    // Gestur usap (swipe kiri = Next, swipe kanan = Prev) di kanvas pohon untuk layar sentuh HP
+    let touchStartX = 0;
+    let touchStartY = 0;
+    el.canvasStage.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    el.canvasStage.addEventListener('touchend', (e) => {
+      if (!e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (isPlaying) setPlaying(false);
+        if (dx < 0 && currentStepIdx < steps.length - 1) {
+          goToStep(currentStepIdx + 1, { useCodePause: true });
+        } else if (dx > 0 && currentStepIdx > 0) {
+          goToStep(currentStepIdx - 1, { useCodePause: false });
+        }
+      }
+    }, { passive: true });
+
+    // Sinkronkan ulang posisi highlight baris kode saat orientasi / ukuran layar HP berubah
+    let resizeRaf = null;
+    window.addEventListener('resize', () => {
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(() => {
+        const step = steps[currentStepIdx];
+        if (step) highlightCodeLine(step.file, step.line);
+      });
+    });
 
     // Klik & navigasi keyboard pada tab kode
     el.tabs.forEach((tab, idx) => {

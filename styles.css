@@ -91,8 +91,13 @@ body {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  width: 100vw;
-  padding: 10px 14px 12px;
+  height: 100dvh;
+  width: 100%;
+  padding:
+    max(10px, env(safe-area-inset-top))
+    max(14px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
   gap: 10px;
 }
 
@@ -183,6 +188,7 @@ body {
 .ctrl-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   height: 34px;
   padding: 0 12px;
@@ -194,6 +200,7 @@ body {
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
+  touch-action: manipulation;
   transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
 }
 
@@ -376,6 +383,7 @@ body {
 .code-panel {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
   background: var(--code-bg);
   border-right: 1px solid var(--code-border);
@@ -399,6 +407,11 @@ body {
   height: 100%;
   gap: 2px;
   overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.code-tablist::-webkit-scrollbar {
+  display: none;
 }
 
 .code-tab {
@@ -506,6 +519,7 @@ body {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
   position: relative;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   scrollbar-width: thin;
@@ -603,6 +617,7 @@ body {
 .visual-panel {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
   background: var(--canvas-bg);
   position: relative;
@@ -1067,6 +1082,7 @@ body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 7px 14px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 12px;
@@ -1168,6 +1184,473 @@ body {
 .subtitle-text.fade-swap {
   opacity: 0.35;
   transform: translateY(3px);
+}
+
+/* ==========================================================================
+   MOBILE VIEW SWITCHER (Tersembunyi di Desktop)
+   ========================================================================== */
+.mobile-view-bar {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: #f1f5f9;
+  border-bottom: 1px solid var(--border-soft);
+  flex-shrink: 0;
+}
+
+.app-shell.record-mode .mobile-view-bar {
+  display: none !important;
+}
+
+.mview-btn {
+  flex: 1;
+  height: 34px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #475569;
+  font-family: 'Nunito', sans-serif;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.mview-btn.active {
+  background: #4f46e5;
+  border-color: #4338ca;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
+}
+
+/* ==========================================================================
+   TOUCH & RESPONSIVE MOBILE / TABLET / LANDSCAPE PHONE
+   ========================================================================== */
+@media (pointer: coarse) {
+  .exit-record-btn {
+    opacity: 0.78;
+    padding: 8px 14px;
+    font-size: 12.5px;
+  }
+}
+
+/* Portrait Tablet & Smartphone (<= 900px) */
+@media (max-width: 900px) {
+  :root {
+    --line-height: 22px;
+  }
+
+  .app-shell {
+    padding:
+      max(6px, env(safe-area-inset-top))
+      max(8px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom))
+      max(8px, env(safe-area-inset-left));
+    gap: 6px;
+  }
+
+  .control-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand utility"
+      "playback playback"
+      "jump jump";
+    align-items: center;
+    padding: 7px 10px;
+    gap: 6px 8px;
+    border-radius: 12px;
+    overflow-x: visible;
+  }
+
+  .brand-group {
+    grid-area: brand;
+    min-width: 0;
+  }
+
+  .brand-logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+
+  .brand-title {
+    font-size: 14.5px;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .utility-group {
+    grid-area: utility;
+    gap: 6px;
+  }
+
+  .playback-group {
+    grid-area: playback;
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .playback-group .ctrl-btn {
+    flex: 1 1 0;
+    height: 36px;
+    padding: 0 8px;
+    font-size: 12.5px;
+  }
+
+  .jump-group {
+    grid-area: jump;
+    width: 100%;
+    gap: 6px;
+  }
+
+  .jump-select {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    height: 34px;
+    font-size: 12.5px;
+  }
+
+  .speed-group {
+    flex-shrink: 0;
+  }
+
+  .speed-btn {
+    padding: 5px 8px;
+    font-size: 11.5px;
+  }
+
+  .ctrl-btn-record {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .step-counter {
+    font-size: 11.5px;
+    padding: 4px 8px;
+  }
+
+  .exit-record-btn {
+    top: auto;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    right: 10px;
+    opacity: 0.88;
+    background: rgba(15, 23, 42, 0.92);
+    border-color: rgba(248, 113, 113, 0.65);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35);
+  }
+
+  /* Lepaskan rasio kaku 16:9 di HP agar memanfaatkan seluruh layar vertikal */
+  .stage-wrapper {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .stage-16-9,
+  .app-shell.record-mode .stage-16-9 {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    aspect-ratio: auto;
+    border-radius: 14px;
+  }
+
+  .app-shell.record-mode .stage-16-9 {
+    border-radius: 0;
+  }
+
+  .mobile-view-bar {
+    display: flex;
+  }
+
+  /* Split vertikal default: Kode di atas (36%), Pohon + Console di bawah (64%) */
+  .split-area {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 36%) minmax(0, 64%);
+    min-width: 0;
+  }
+
+  .app-shell.mobile-view-visual .split-area,
+  .app-shell.mobile-view-code .split-area {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .app-shell.mobile-view-visual .code-panel {
+    display: none;
+  }
+
+  .app-shell.mobile-view-code .visual-panel {
+    display: none;
+  }
+
+  .code-panel {
+    border-right: none;
+    border-bottom: 2px solid #1e293b;
+  }
+
+  .code-header {
+    height: 36px;
+  }
+
+  .code-tab {
+    padding: 0 11px;
+    font-size: 12px;
+  }
+
+  .callstack-bar {
+    padding: 4px 10px;
+    font-size: 11px;
+  }
+
+  .code-line {
+    font-size: 11.5px;
+  }
+
+  .line-num {
+    width: 34px;
+    padding-right: 8px;
+    font-size: 10.5px;
+  }
+
+  .blueprint-overlay {
+    padding: 10px 12px;
+    justify-content: safe center;
+    overflow-y: auto;
+  }
+
+  .blueprint-title {
+    font-size: clamp(15px, 4.4vw, 20px);
+    margin: 4px 0 2px;
+  }
+
+  .blueprint-desc {
+    font-size: clamp(11px, 3vw, 12.5px);
+  }
+
+  .traversal-legend {
+    top: 6px;
+    left: 8px;
+    padding: 4px 9px;
+    font-size: 11px;
+    gap: 6px;
+  }
+
+  .hud-card {
+    top: 6px;
+    right: 8px;
+    min-width: 112px;
+    padding: 6px 10px;
+    border-radius: 10px;
+  }
+
+  .hud-title {
+    font-size: 9.5px;
+  }
+
+  .hud-value {
+    font-size: 20px;
+  }
+
+  .hud-detail {
+    font-size: 10px;
+  }
+
+  .console-box {
+    height: 80px;
+  }
+
+  .console-header {
+    padding: 4px 10px;
+  }
+
+  .console-body {
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+
+  .subtitle-panel {
+    height: auto;
+    min-height: 58px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    padding: 8px 12px;
+  }
+
+  .subtitle-badge {
+    padding: 3px 9px;
+    font-size: 11.5px;
+    border-radius: 8px;
+  }
+
+  .subtitle-text {
+    font-size: 13.5px;
+    line-height: 1.35;
+  }
+}
+
+/* Layar HP Kecil (<= 420px) */
+@media (max-width: 420px) {
+  .ctrl-btn-record span:last-child {
+    display: none;
+  }
+
+  .playback-group .ctrl-btn {
+    font-size: 12px;
+    gap: 4px;
+  }
+
+  .console-box {
+    height: 70px;
+  }
+
+  .subtitle-text {
+    font-size: 12.8px;
+  }
+}
+
+/* Layar HP Landscape (Pendek & Lebar, misal 844x390) */
+@media (max-height: 540px) and (orientation: landscape) {
+  :root {
+    --line-height: 20px;
+  }
+
+  .app-shell {
+    padding: 4px 8px;
+    gap: 5px;
+  }
+
+  .control-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    padding: 4px 8px;
+    gap: 6px;
+    overflow-x: auto;
+  }
+
+  .brand-sub,
+  .brand-text {
+    display: none;
+  }
+
+  .playback-group,
+  .jump-group {
+    width: auto;
+  }
+
+  .playback-group .ctrl-btn {
+    flex: none;
+    height: 30px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+
+  .jump-select {
+    height: 30px;
+    max-width: 175px;
+    font-size: 11.5px;
+  }
+
+  .ctrl-btn-record {
+    height: 30px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+
+  .mobile-view-bar {
+    display: none;
+  }
+
+  .stage-16-9,
+  .app-shell.record-mode .stage-16-9 {
+    max-width: none;
+    max-height: none;
+    aspect-ratio: auto;
+    border-radius: 10px;
+  }
+
+  /* Kembalikan split-screen sampingan di HP landscape */
+  .split-area,
+  .app-shell.mobile-view-visual .split-area,
+  .app-shell.mobile-view-code .split-area {
+    display: grid;
+    grid-template-columns: 42% 58%;
+    grid-template-rows: 1fr;
+  }
+
+  .app-shell.mobile-view-visual .code-panel,
+  .app-shell.mobile-view-code .visual-panel {
+    display: flex;
+  }
+
+  .code-panel {
+    border-right: 1px solid var(--code-border);
+    border-bottom: none;
+  }
+
+  .code-header {
+    height: 30px;
+  }
+
+  .code-tab {
+    font-size: 11px;
+    padding: 0 9px;
+  }
+
+  .callstack-bar {
+    padding: 3px 8px;
+    font-size: 10.5px;
+  }
+
+  .code-line {
+    font-size: 11px;
+  }
+
+  .console-box {
+    height: 64px;
+  }
+
+  .console-header {
+    padding: 2px 8px;
+  }
+
+  .console-body {
+    padding: 4px 8px;
+    font-size: 10.5px;
+  }
+
+  .subtitle-panel {
+    flex-direction: row;
+    align-items: center;
+    min-height: 42px;
+    height: auto;
+    padding: 5px 12px;
+    gap: 10px;
+  }
+
+  .subtitle-badge {
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+
+  .subtitle-text {
+    font-size: 12.5px;
+    line-height: 1.28;
+  }
 }
 
 /* ==========================================================================

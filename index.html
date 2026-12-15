@@ -2,7 +2,8 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#eef4fb">
   <title>BST Studio — Visualisasi Interaktif ADT Binary Search Tree (C++)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -88,6 +89,13 @@
         <!-- Garis Progres Tipis di Atas Stage -->
         <div class="stage-progress-track" aria-hidden="true">
           <div id="progressFill" class="stage-progress-fill"></div>
+        </div>
+
+        <!-- Pengalih Tampilan Khusus Layar HP (Tersembunyi di Desktop) -->
+        <div id="mobileViewBar" class="mobile-view-bar" role="group" aria-label="Mode Tampilan Layar HP">
+          <button type="button" class="mview-btn active" data-view="split">Bagi 2</button>
+          <button type="button" class="mview-btn" data-view="visual">🌳 Pohon</button>
+          <button type="button" class="mview-btn" data-view="code">💻 Kode</button>
         </div>
 
         <!-- AREA SPLIT-SCREEN (42% Kiri / 58% Kanan) -->
