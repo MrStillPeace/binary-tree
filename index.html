@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BST Studio — Visualisasi Interaktif ADT Binary Search Tree (C++)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="appRoot" class="app-shell">
+    <!-- ================================================================
+         TOP CONTROL BAR (Tersembunyi otomatis saat Mode Rekam aktif)
+         ================================================================ -->
+    <header id="controlBar" class="control-bar" role="toolbar" aria-label="Kontrol Simulasi BST">
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+            <line x1="16" y1="8" x2="8" y2="23" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+            <line x1="16" y1="8" x2="24" y2="23" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="16" cy="8" r="5" fill="#fff" stroke="currentColor" stroke-width="2.4"/>
+            <circle cx="8" cy="23" r="4.3" fill="#38bdf8" stroke="currentColor" stroke-width="2.2"/>
+            <circle cx="24" cy="23" r="4.3" fill="#34d399" stroke="currentColor" stroke-width="2.2"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">BST Studio</span>
+          <span class="brand-sub">ADT Binary Search Tree (C++)</span>
+        </div>
+      </div>
+
+      <div class="playback-group">
+        <button type="button" id="btnPrev" class="ctrl-btn" title="Langkah Sebelumnya (Panah Kiri)" aria-label="Langkah Sebelumnya">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>Prev</span>
+        </button>
+
+        <button type="button" id="btnPlay" class="ctrl-btn ctrl-btn-primary" title="Putar / Jeda (Spasi)" aria-label="Putar Simulasi">
+          <svg id="iconPlay" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <svg id="iconPause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" hidden><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          <span id="btnPlayLabel">Play</span>
+        </button>
+
+        <button type="button" id="btnNext" class="ctrl-btn" title="Langkah Berikutnya (Panah Kanan)" aria-label="Langkah Berikutnya">
+          <span>Next</span>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+
+        <button type="button" id="btnReset" class="ctrl-btn" title="Ulang dari Awal" aria-label="Reset Simulasi">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
+          <span>Reset</span>
+        </button>
+      </div>
+
+      <div class="jump-group">
+        <label for="jumpSelect" class="sr-only">Lompat ke Fungsi Tertentu</label>
+        <select id="jumpSelect" class="jump-select" title="Lompat langsung ke fungsi tertentu"></select>
+
+        <div class="speed-group" role="group" aria-label="Kecepatan Animasi">
+          <button type="button" class="speed-btn" data-speed="0.5">0.5x</button>
+          <button type="button" class="speed-btn active" data-speed="1">1x</button>
+          <button type="button" class="speed-btn" data-speed="1.5">1.5x</button>
+        </div>
+      </div>
+
+      <div class="utility-group">
+        <span id="stepCounter" class="step-counter" aria-live="polite">1 / 1</span>
+        <button type="button" id="btnRecord" class="ctrl-btn ctrl-btn-record" title="Sembunyikan kontrol untuk merekam layar (Tekan R atau Esc untuk keluar)">
+          <span class="rec-dot" aria-hidden="true"></span>
+          <span>Mode Rekam</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Tombol melayang tipis untuk keluar dari Mode Rekam -->
+    <button type="button" id="btnExitRecord" class="exit-record-btn" hidden title="Keluar dari Mode Rekam (Esc / R)">
+      <span class="rec-dot" aria-hidden="true"></span>
+      Keluar Mode Rekam (Esc)
+    </button>
+
+    <!-- ================================================================
+         16:9 STAGE CONTAINER
+         ================================================================ -->
+    <main class="stage-wrapper">
+      <div class="stage-16-9">
+        <!-- Garis Progres Tipis di Atas Stage -->
+        <div class="stage-progress-track" aria-hidden="true">
+          <div id="progressFill" class="stage-progress-fill"></div>
+        </div>
+
+        <!-- AREA SPLIT-SCREEN (42% Kiri / 58% Kanan) -->
+        <div class="split-area">
+          <!-- ============== PANEL KIRI (42%): EDITOR KODE C++ ============== -->
+          <section class="code-panel" aria-label="Kode Program C++">
+            <div class="code-header">
+              <div class="code-tablist" role="tablist" aria-label="Berkas Kode C++">
+                <button type="button" id="tab-tree-h" class="code-tab" role="tab" aria-selected="true" data-file="tree.h">
+                  <span class="file-dot dot-h" aria-hidden="true"></span>
+                  <span>tree.h</span>
+                </button>
+                <button type="button" id="tab-tree-cpp" class="code-tab" role="tab" aria-selected="false" data-file="tree.cpp">
+                  <span class="file-dot dot-cpp" aria-hidden="true"></span>
+                  <span>tree.cpp</span>
+                </button>
+                <button type="button" id="tab-main-cpp" class="code-tab" role="tab" aria-selected="false" data-file="main.cpp">
+                  <span class="file-dot dot-main" aria-hidden="true"></span>
+                  <span>main.cpp</span>
+                </button>
+              </div>
+              <div id="codeWaitPill" class="code-wait-pill" aria-hidden="true">
+                <span class="wait-dot"></span>
+                <span>Baca Kode</span>
+              </div>
+            </div>
+
+            <!-- Baris Info Call Stack Aktif -->
+            <div class="callstack-bar">
+              <span class="callstack-label">Eksekusi:</span>
+              <code id="callStackText" class="callstack-value">file: tree.h</code>
+            </div>
+
+            <!-- Panel Kode yang Dapat Digulir Mulus -->
+            <div id="codeViewport" class="code-viewport" tabindex="0">
+              <div id="panel-tree-h" class="code-tabpanel" role="tabpanel" aria-labelledby="tab-tree-h">
+                <div class="code-surface" data-file-surface="tree.h">
+                  <div class="active-line-bar" data-highlight-bar="tree.h"></div>
+                  <div class="code-lines" data-lines-container="tree.h"></div>
+                </div>
+              </div>
+              <div id="panel-tree-cpp" class="code-tabpanel" role="tabpanel" aria-labelledby="tab-tree-cpp" hidden>
+                <div class="code-surface" data-file-surface="tree.cpp">
+                  <div class="active-line-bar" data-highlight-bar="tree.cpp"></div>
+                  <div class="code-lines" data-lines-container="tree.cpp"></div>
+                </div>
+              </div>
+              <div id="panel-main-cpp" class="code-tabpanel" role="tabpanel" aria-labelledby="tab-main-cpp" hidden>
+                <div class="code-surface" data-file-surface="main.cpp">
+                  <div class="active-line-bar" data-highlight-bar="main.cpp"></div>
+                  <div class="code-lines" data-lines-container="main.cpp"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============== PANEL KANAN (58%): KANVAS BST + CONSOLE ============== -->
+          <section class="visual-panel" aria-label="Kanvas Visualisasi Pohon BST">
+            <div id="canvasStage" class="canvas-stage">
+              <!-- Lencana Legend Traversal (Pre / In / Post) -->
+              <div id="traversalLegend" class="traversal-legend" hidden>
+                <span id="legendTitle" class="legend-title">Pre-Order</span>
+                <span id="legendRule" class="legend-rule">Atas → Kiri → Kanan</span>
+              </div>
+
+              <!-- Kartu HUD Statistik (countNodes, sumNodes, Min, Max) -->
+              <div id="hudCard" class="hud-card" hidden>
+                <div id="hudTitle" class="hud-title">Jumlah Node</div>
+                <div id="hudValue" class="hud-value">0</div>
+                <div id="hudDetail" class="hud-detail">Menghitung...</div>
+              </div>
+
+              <!-- Lapisan Khusus: Ilustrasi Pembuka ADT "Cetak Biru Kotak Data (Node)" -->
+              <div id="blueprintOverlay" class="blueprint-overlay">
+                <div class="blueprint-header">
+                  <span class="blueprint-pill">FILE: tree.h</span>
+                  <h2 class="blueprint-title">Cetak Biru Kotak Data (Node)</h2>
+                  <p class="blueprint-desc">Setiap lingkaran di Binary Search Tree selalu tersusun dari 3 bagian utama:</p>
+                </div>
+
+                <div class="blueprint-diagram">
+                  <svg viewBox="0 0 680 280" class="blueprint-svg" aria-label="Diagram Cetak Biru Struktur Node">
+                    <defs>
+                      <marker id="bpArrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+                      </marker>
+                      <marker id="bpArrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#ea580c"/>
+                      </marker>
+                      <marker id="bpArrowIndigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#6366f1"/>
+                      </marker>
+                      <filter id="bpShadow" x="-15%" y="-15%" width="130%" height="130%">
+                        <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#0f172a" flood-opacity="0.10"/>
+                      </filter>
+                    </defs>
+
+                    <!-- Pointer adrNode dari atas -->
+                    <g id="bpPartAdr" class="bp-part">
+                      <rect x="266" y="8" width="148" height="34" rx="17" fill="#eef2ff" stroke="#6366f1" stroke-width="2.2"/>
+                      <text x="340" y="30" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13.5" fill="#4338ca">adrNode (Pointer)</text>
+                      <line x1="340" y1="44" x2="340" y2="74" stroke="#6366f1" stroke-width="3" stroke-dasharray="5 4" marker-end="url(#bpArrowIndigo)"/>
+                    </g>
+
+                    <!-- Lingkaran Besar Node (3 Bagian) -->
+                    <g id="bpPartStruct" class="bp-part" filter="url(#bpShadow)">
+                      <!-- Lingkaran dasar -->
+                      <circle cx="340" cy="154" r="76" fill="#ffffff" stroke="#334155" stroke-width="3.5"/>
+                      <!-- Garis pembagi horizontal (atas = info, bawah = left | right) -->
+                      <line x1="266" y1="162" x2="414" y2="162" stroke="#cbd5e1" stroke-width="2.5"/>
+                      <!-- Garis pembagi vertikal bawah -->
+                      <line x1="340" y1="162" x2="340" y2="230" stroke="#cbd5e1" stroke-width="2.5"/>
+
+                      <!-- Bagian INFO (kotak angka di atas-tengah) -->
+                      <g id="bpPartInfo" class="bp-part">
+                        <rect x="292" y="96" width="96" height="52" rx="14" fill="#fef3c7" stroke="#f59e0b" stroke-width="2.5"/>
+                        <text x="340" y="114" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="11.5" fill="#b45309">infotype info</text>
+                        <text x="340" y="139" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="24" fill="#92400e">50</text>
+                      </g>
+
+                      <!-- Slot LEFT -->
+                      <g id="bpPartLeftSlot" class="bp-part">
+                        <text x="307" y="190" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12.5" fill="#0369a1">left</text>
+                        <circle cx="307" cy="208" r="6" fill="#0284c7"/>
+                      </g>
+
+                      <!-- Slot RIGHT -->
+                      <g id="bpPartRightSlot" class="bp-part">
+                        <text x="373" y="190" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12.5" fill="#c2410c">right</text>
+                        <circle cx="373" cy="208" r="6" fill="#ea580c"/>
+                      </g>
+                    </g>
+
+                    <!-- Panah Cabang Kiri -->
+                    <g id="bpPartLeft" class="bp-part">
+                      <path d="M 301 210 Q 242 224 202 234" fill="none" stroke="#0284c7" stroke-width="3.5" stroke-linecap="round" marker-end="url(#bpArrowBlue)"/>
+                      <rect x="8" y="205" width="188" height="58" rx="14" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.2"/>
+                      <text x="102" y="229" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" font-size="12.8" fill="#0369a1">⬅ Cabang Kiri (left)</text>
+                      <text x="102" y="249" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="700" font-size="11.5" fill="#0284c7">Angka LEBIH KECIL (&lt; 50)</text>
+                    </g>
+
+                    <!-- Panah Cabang Kanan -->
+                    <g id="bpPartRight" class="bp-part">
+                      <path d="M 379 210 Q 438 224 478 234" fill="none" stroke="#ea580c" stroke-width="3.5" stroke-linecap="round" marker-end="url(#bpArrowOrange)"/>
+                      <rect x="484" y="205" width="188" height="58" rx="14" fill="#ffedd5" stroke="#ea580c" stroke-width="2.2"/>
+                      <text x="578" y="229" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" font-size="12.8" fill="#c2410c">Cabang Kanan (right) ➡</text>
+                      <text x="578" y="249" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="700" font-size="11.5" fill="#ea580c">Angka LEBIH BESAR (&gt; 50)</text>
+                    </g>
+
+                    <!-- Lencana infotype di kiri atas -->
+                    <g id="bpPartInfotype" class="bp-part">
+                      <rect x="28" y="84" width="184" height="54" rx="14" fill="#fef9c3" stroke="#eab308" stroke-width="2.2"/>
+                      <text x="120" y="106" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12" fill="#a16207">typedef int infotype</text>
+                      <text x="120" y="125" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="700" font-size="12" fill="#854d0e">Tipe isi data = Angka Bulat</text>
+                      <line x1="214" y1="112" x2="286" y2="118" stroke="#eab308" stroke-width="2.4" stroke-dasharray="4 4"/>
+                    </g>
+                  </svg>
+                </div>
+              </div>
+
+              <!-- KANVAS UTAMA SVG POHON BST (60fps) -->
+              <svg id="bstSvg" class="bst-svg" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid meet" aria-label="Visualisasi Pohon Binary Search Tree">
+                <defs>
+                  <filter id="nodeShadow" x="-30%" y="-30%" width="160%" height="160%">
+                    <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#0f172a" flood-opacity="0.14"/>
+                  </filter>
+                  <filter id="glowGreen" x="-40%" y="-40%" width="180%" height="180%">
+                    <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#10b981" flood-opacity="0.65"/>
+                  </filter>
+                  <filter id="glowAmber" x="-40%" y="-40%" width="180%" height="180%">
+                    <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#f59e0b" flood-opacity="0.65"/>
+                  </filter>
+                  <filter id="glowRose" x="-40%" y="-40%" width="180%" height="180%">
+                    <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#f43f5e" flood-opacity="0.60"/>
+                  </filter>
+                  <marker id="rootArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5"/>
+                  </marker>
+                </defs>
+
+                <!-- Layer 1: Penggaris Tingkat (getHeight) -->
+                <g id="layerRuler"></g>
+                <!-- Layer 2: Garis Cabang (Edges) -->
+                <g id="layerEdges"></g>
+                <!-- Layer 3: Pointer root -->
+                <g id="layerRootPtr"></g>
+                <!-- Layer 4: Node Pohon (stabil per UID agar meluncur mulus 60fps) -->
+                <g id="layerNodes"></g>
+                <!-- Layer 5: Cincin Penanda / Marker Bergerak -->
+                <g id="layerMarker"></g>
+                <!-- Layer 6: Tanda Merah Tidak Ketemu (nullptr) -->
+                <g id="layerNullMiss"></g>
+                <!-- Layer 7: Efek Salin Nilai Naik (deleteNode Kasus 3) -->
+                <g id="layerFlyCopy"></g>
+                <!-- Layer 8: Gelembung Perbandingan -->
+                <g id="layerBubble"></g>
+              </svg>
+
+              <!-- Layer Overlay HTML untuk Angka Meluncur ke Output Console -->
+              <div id="flyOverlay" class="fly-overlay" aria-hidden="true"></div>
+            </div>
+
+            <!-- KOTAK OUTPUT CONSOLE (cout) -->
+            <div id="consoleBox" class="console-box" aria-label="Output Console Program">
+              <div class="console-header">
+                <div class="console-dots" aria-hidden="true">
+                  <span class="cdot cdot-r"></span>
+                  <span class="cdot cdot-y"></span>
+                  <span class="cdot cdot-g"></span>
+                </div>
+                <span class="console-title">Output Console (cout)</span>
+                <span class="console-tag">C++ stdout</span>
+              </div>
+              <div id="consoleBody" class="console-body">
+                <div class="console-empty">Belum ada output dicetak...</div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ============== PANEL BAWAH (FULL WIDTH): SUBTITLE DINAMIS ============== -->
+        <footer class="subtitle-panel" aria-live="polite">
+          <div id="subtitleBadge" class="subtitle-badge badge-indigo">
+            <span id="subtitleIcon" aria-hidden="true">📐</span>
+            <span id="subtitleBadgeText">Cetak Biru ADT</span>
+          </div>
+          <p id="subtitleText" class="subtitle-text">
+            Memuat visualisasi interaktif Binary Search Tree...
+          </p>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <!-- Deferred classic scripts agar berjalan lancar baik via file:// maupun http:// -->
+  <script defer src="codeData.js"></script>
+  <script defer src="timeline.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>
