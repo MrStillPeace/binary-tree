@@ -350,16 +350,28 @@ window.BSTApp = window.BSTApp || {};
     }
   };
 
-  // Tokenizer sederhana & akurat untuk syntax highlighting C++
+  // Tokenizer sederhana & akurat untuk syntax highlighting C++ (MLL, BST, Graph)
   const KEYWORDS = new Set([
     'typedef', 'struct', 'void', 'int', 'if', 'else', 'return',
-    'new', 'delete', 'while', 'for', 'using', 'namespace', 'nullptr'
+    'new', 'delete', 'while', 'for', 'using', 'namespace', 'nullptr',
+    'bool', 'true', 'false'
   ]);
-  const TYPES = new Set(['infotype', 'adrNode', 'Node', 'std']);
+  const TYPES = new Set([
+    'infotype', 'adrNode', 'Node', 'std', 'string', 'queue', 'stack',
+    'adrClass', 'ElmClass', 'adrStudent', 'ElmStudent', 'adrCourse', 'ElmCourse',
+    'ListStudent', 'ListClass', 'ListCourse', 'ListStudentMN', 'ElmStudentMN', 'adrStudentMN',
+    'Graph', 'Vertex', 'Neighbor'
+  ]);
   const FUNCS = new Set([
     'createTree', 'createNode', 'insertNode', 'searchNode', 'deleteNode',
     'printPreOrder', 'printInOrder', 'printPostOrder',
-    'countNodes', 'sumNodes', 'getHeight', 'getMinValue', 'getMaxValue', 'main'
+    'countNodes', 'sumNodes', 'getHeight', 'getMinValue', 'getMaxValue', 'main',
+    'setClass', 'delClass', 'searchStudent', 'searchClass', 'deleteClassNode',
+    'addCourse', 'searchStudentMN', 'searchCourse', 'insertLastCourse',
+    'delCourseStudent', 'deleteCourseNode', 'delStudent', 'emptyList',
+    'deleteStudentNode', 'delCourseGlobal',
+    'init', 'bfs2Status', 'bfs3Status', 'dfsStack', 'topSortQueue',
+    'neighbor', 'push', 'pop', 'front', 'top', 'empty'
   ]);
 
   function tokenizeCppLine(line) {
