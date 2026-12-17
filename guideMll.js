@@ -575,9 +575,9 @@ window.STDGuides = window.STDGuides || {};
 
           <div class="interactive-toolbar" role="group" aria-label="Simulasi mini del_class 1-to-N">
             <span class="it-label">Lihat proses <code>del_class(L1, L2, "Z")</code>:</span>
-            <button type="button" class="chip-btn active" data-mll-1ton="normal">1. Kondisi Awal</button>
-            <button type="button" class="chip-btn" data-mll-1ton="unlink">2. Putus Panah ke Z (Anti Dangling!)</button>
-            <button type="button" class="chip-btn" data-mll-1ton="deleted">3. Hapus Z dari L2</button>
+            <button type="button" class="chip-btn active" data-mll-step="normal">1. Kondisi Awal</button>
+            <button type="button" class="chip-btn" data-mll-step="unlink">2. Putus Panah ke Z (Anti Dangling!)</button>
+            <button type="button" class="chip-btn" data-mll-step="deleted">3. Hapus Z dari L2</button>
           </div>
 
           <figure class="visual-figure">
@@ -588,6 +588,9 @@ window.STDGuides = window.STDGuides || {};
                 </marker>
                 <marker id="arrCls" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
                   <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+                </marker>
+                <marker id="arrClsCut" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#f43f5e"/>
                 </marker>
               </defs>
 
@@ -995,12 +998,12 @@ if P != NIL then
       });
 
       // 3. 1-to-N del_class interactive stepper
-      const m1nBtns = root.querySelectorAll('[data-mll-1ton]');
+      const m1nBtns = root.querySelectorAll('[data-mll-step]');
       const m1nSvg = root.querySelector('#svgMll1toN');
       const m1nCap = root.querySelector('#m1nCaption');
       m1nBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
-          const st = btn.dataset.mll1ton;
+          const st = btn.getAttribute('data-mll-step') || 'normal';
           m1nBtns.forEach((b) => b.classList.toggle('active', b === btn));
           if (!m1nSvg) return;
           const relZ = m1nSvg.querySelectorAll('.m1n-rel-z');
@@ -1014,25 +1017,46 @@ if P != NIL then
           const yNil = m1nSvg.querySelector('.m1n-y-nil');
 
           if (st === 'normal') {
-            relZ.forEach((l) => { l.style.opacity = '1'; l.setAttribute('stroke', '#0284c7'); });
-            bDot.style.opacity = '1'; bNil.style.opacity = '0';
-            dDot.style.opacity = '1'; dNil.style.opacity = '0';
+            relZ.forEach((l) => {
+              l.style.opacity = '1';
+              l.setAttribute('stroke', '#0284c7');
+              l.removeAttribute('stroke-dasharray');
+              l.setAttribute('marker-end', 'url(#arrCls)');
+            });
+            bDot.setAttribute('opacity', '1'); bDot.style.opacity = '1';
+            bNil.setAttribute('opacity', '0'); bNil.style.opacity = '0';
+            dDot.setAttribute('opacity', '1'); dDot.style.opacity = '1';
+            dNil.setAttribute('opacity', '0'); dNil.style.opacity = '0';
             nodeZ.style.opacity = '1'; yzEdge.style.opacity = '1';
-            yDot.style.opacity = '1'; yNil.style.opacity = '0';
+            yDot.setAttribute('opacity', '1'); yDot.style.opacity = '1';
+            yNil.setAttribute('opacity', '0'); yNil.style.opacity = '0';
             m1nCap.innerHTML = 'Kondisi awal (Slide 14): <code>A → X</code>, <code>B → Z</code>, <code>C → NIL</code>, dan <code>D → Z</code>.';
           } else if (st === 'unlink') {
-            relZ.forEach((l) => { l.style.opacity = '0.18'; l.setAttribute('stroke', '#f43f5e'); });
-            bDot.style.opacity = '0'; bNil.style.opacity = '1';
-            dDot.style.opacity = '0'; dNil.style.opacity = '1';
+            relZ.forEach((l) => {
+              l.style.opacity = '0.45';
+              l.setAttribute('stroke', '#f43f5e');
+              l.setAttribute('stroke-dasharray', '6 4');
+              l.setAttribute('marker-end', 'url(#arrClsCut)');
+            });
+            bDot.setAttribute('opacity', '0'); bDot.style.opacity = '0';
+            bNil.setAttribute('opacity', '1'); bNil.style.opacity = '1';
+            dDot.setAttribute('opacity', '0'); dDot.style.opacity = '0';
+            dNil.setAttribute('opacity', '1'); dNil.style.opacity = '1';
             nodeZ.style.opacity = '1'; yzEdge.style.opacity = '1';
-            yDot.style.opacity = '1'; yNil.style.opacity = '0';
-            m1nCap.innerHTML = 'Langkah 1 (<code>while P != NIL</code>): Loop menyapu <code>L1</code>! Karena <code>B-&gt;nextClass == Z</code> dan <code>D-&gt;nextClass == Z</code>, keduanya diputus jadi <code>NIL</code>!';
-          } else {
-            relZ.forEach((l) => { l.style.opacity = '0'; });
-            bDot.style.opacity = '0'; bNil.style.opacity = '1';
-            dDot.style.opacity = '0'; dNil.style.opacity = '1';
-            nodeZ.style.opacity = '0.12'; yzEdge.style.opacity = '0';
-            yDot.style.opacity = '0'; yNil.style.opacity = '1';
+            yDot.setAttribute('opacity', '1'); yDot.style.opacity = '1';
+            yNil.setAttribute('opacity', '0'); yNil.style.opacity = '0';
+            m1nCap.innerHTML = 'Langkah 1 (<code>while P != NIL</code>): Loop menyapu <code>L1</code>! Karena <code>B-&gt;nextClass == Z</code> dan <code>D-&gt;nextClass == Z</code>, keduanya diputus jadi <code>NIL</code> (sedangkan <code>Z</code> masih ada di <code>L2</code>)!';
+          } else if (st === 'deleted') {
+            relZ.forEach((l) => {
+              l.style.opacity = '0';
+            });
+            bDot.setAttribute('opacity', '0'); bDot.style.opacity = '0';
+            bNil.setAttribute('opacity', '1'); bNil.style.opacity = '1';
+            dDot.setAttribute('opacity', '0'); dDot.style.opacity = '0';
+            dNil.setAttribute('opacity', '1'); dNil.style.opacity = '1';
+            nodeZ.style.opacity = '0.14'; yzEdge.style.opacity = '0';
+            yDot.setAttribute('opacity', '0'); yDot.style.opacity = '0';
+            yNil.setAttribute('opacity', '1'); yNil.style.opacity = '1';
             m1nCap.innerHTML = 'Langkah 2 (<code>delete_class(L2, Q)</code>): Kelas <code>Z</code> aman dihapus dari <code>L2</code>, <code>Y-&gt;next = NIL</code>, tanpa ada dangling pointer!';
           }
         });
