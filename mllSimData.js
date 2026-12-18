@@ -11,11 +11,14 @@ window.MLLSim = (function () {
     'mll.h': {
       id: 'mll.h',
       label: 'mll.h',
-      subtitle: 'ADT MLL 1-to-N & M-to-N',
+      subtitle: 'Header ADT MLL (Code::Blocks)',
       lines: [
-        '// [FILE: mll.h] - ADT Multi-Linked List (Slide 06)',
-        '#include <string>',
+        '// [FILE: mll.h] - Header ADT Multi-Linked List (Hanya #include <iostream>)',
+        '#ifndef MLL_H_INCLUDED',
+        '#define MLL_H_INCLUDED',
+        '#include <iostream>',
         'using namespace std;',
+        '#define Nil NULL',
         '',
         '// --- BAGIAN 1: Relasi 1-to-N (Student -> Class) ---',
         'typedef struct ElmClass *adrClass;',
@@ -23,6 +26,7 @@ window.MLLSim = (function () {
         '    string className;',
         '    adrClass next;',
         '};',
+        'struct ListClass { adrClass first; };',
         '',
         'typedef struct ElmStudent *adrStudent;',
         'struct ElmStudent {',
@@ -30,6 +34,7 @@ window.MLLSim = (function () {
         '    adrClass nextClass;   // Pointer relasi 1-to-N',
         '    adrStudent next;',
         '};',
+        'struct ListStudent { adrStudent first; };',
         '',
         '// --- BAGIAN 2: Relasi M-to-N (Student -> List Course) ---',
         'typedef struct ElmCourse *adrCourse;',
@@ -39,28 +44,48 @@ window.MLLSim = (function () {
         '};',
         'struct ListCourse { adrCourse first; };',
         '',
+        'typedef struct ElmStudentMN *adrStudentMN;',
         'struct ElmStudentMN {',
         '    string id;',
         '    ListCourse course;    // Child List di dalam Parent!',
-        '    ElmStudentMN *next;',
-        '};'
+        '    adrStudentMN next;',
+        '};',
+        'struct ListStudentMN { adrStudentMN first; };',
+        '',
+        '// Prototipe Primitif MLL (Wajib di .h untuk Code::Blocks)',
+        'adrStudent searchStudent(ListStudent L1, string id);',
+        'adrClass searchClass(ListClass L2, string cls);',
+        'void deleteClassNode(ListClass &L2, adrClass Q);',
+        'void setClass(ListStudent &L1, ListClass L2, string id, string cls);',
+        'void delClass(ListStudent &L1, ListClass &L2, string cls);',
+        'adrStudentMN searchStudentMN(ListStudentMN L1, string id);',
+        'adrCourse searchCourse(ListCourse L2, string cid);',
+        'void insertLastCourse(ListCourse &LC, adrCourse R);',
+        'void deleteCourseNode(ListCourse &LC, string cid);',
+        'void emptyList(ListCourse &LC);',
+        'void deleteStudentNode(ListStudentMN &L1, string id);',
+        'void addCourse(ListStudentMN &L1, ListCourse L2, string id, string cid);',
+        'void delCourseStudent(ListStudentMN &L1, string id, string cid);',
+        'void delStudent(ListStudentMN &L1, string id);',
+        'void delCourseGlobal(ListStudentMN &L1, ListCourse &L2, string cid);',
+        '',
+        '#endif // MLL_H_INCLUDED'
       ]
     },
 
     'mll.cpp': {
       id: 'mll.cpp',
       label: 'mll.cpp',
-      subtitle: 'Operasi 1-to-N & M-to-N',
+      subtitle: 'Realisasi Primitif MLL',
       lines: [
-        '// [FILE: mll.cpp] - Prosedur Primitif MLL (Slide 17-28)',
-        '#include <iostream>',
+        '// [FILE: mll.cpp] - Realisasi Primitif MLL (Code::Blocks)',
         '#include "mll.h"',
         '',
         '// 1. [1-to-N] Hubungkan Student P ke Class Q',
         'void setClass(ListStudent &L1, ListClass L2, string id, string cls) {',
         '    adrStudent P = searchStudent(L1, id);',
         '    adrClass   Q = searchClass(L2, cls);',
-        '    if (P != nullptr && Q != nullptr) {',
+        '    if (P != Nil && Q != Nil) {',
         '        P->nextClass = Q;',
         '    }',
         '}',
@@ -68,11 +93,11 @@ window.MLLSim = (function () {
         '// 2. [1-to-N] Hapus Class Q (WAJIB putus relasi dulu!)',
         'void delClass(ListStudent &L1, ListClass &L2, string cls) {',
         '    adrClass Q = searchClass(L2, cls);',
-        '    if (Q != nullptr) {',
+        '    if (Q != Nil) {',
         '        adrStudent P = L1.first;',
-        '        while (P != nullptr) {',
+        '        while (P != Nil) {',
         '            if (P->nextClass == Q) {',
-        '                P->nextClass = nullptr; // anti dangling!',
+        '                P->nextClass = Nil; // anti dangling!',
         '            }',
         '            P = P->next;',
         '        }',
@@ -84,10 +109,10 @@ window.MLLSim = (function () {
         'void addCourse(ListStudentMN &L1, ListCourse L2, string id, string cid) {',
         '    adrStudentMN P = searchStudentMN(L1, id);',
         '    adrCourse    Q = searchCourse(L2, cid);',
-        '    if (P != nullptr && Q != nullptr) {',
+        '    if (P != Nil && Q != Nil) {',
         '        adrCourse R = new ElmCourse; // alokasi baru',
         '        R->courseId = Q->courseId;   // duplikat info Q',
-        '        R->next = nullptr;',
+        '        R->next = Nil;',
         '        insertLastCourse(P->course, R);',
         '    }',
         '}',
@@ -95,7 +120,7 @@ window.MLLSim = (function () {
         '// 4. [M-to-N] Hapus 1 Course milik 1 Student saja',
         'void delCourseStudent(ListStudentMN &L1, string id, string cid) {',
         '    adrStudentMN P = searchStudentMN(L1, id);',
-        '    if (P != nullptr) {',
+        '    if (P != Nil) {',
         '        deleteCourseNode(P->course, cid);',
         '    }',
         '}',
@@ -103,7 +128,7 @@ window.MLLSim = (function () {
         '// 5. [M-to-N] Hapus Student (Kosongkan Child dulu!)',
         'void delStudent(ListStudentMN &L1, string id) {',
         '    adrStudentMN P = searchStudentMN(L1, id);',
-        '    if (P != nullptr) {',
+        '    if (P != Nil) {',
         '        emptyList(P->course);      // anti memory leak!',
         '        deleteStudentNode(L1, id);',
         '    }',
@@ -112,7 +137,7 @@ window.MLLSim = (function () {
         '// 6. [M-to-N] Hapus Course dari SEMUA Student + Master L2',
         'void delCourseGlobal(ListStudentMN &L1, ListCourse &L2, string cid) {',
         '    adrStudentMN P = L1.first;',
-        '    while (P != nullptr) {',
+        '    while (P != Nil) {',
         '        deleteCourseNode(P->course, cid);',
         '        P = P->next;',
         '    }',
@@ -124,11 +149,12 @@ window.MLLSim = (function () {
     'main.cpp': {
       id: 'main.cpp',
       label: 'main.cpp',
-      subtitle: 'Demo MLL 1-to-N & M-to-N',
+      subtitle: 'Driver MLL (Code::Blocks)',
       lines: [
-        '// [FILE: main.cpp] - Demo Lengkap Multi-Linked List',
+        '// [FILE: main.cpp] - Driver Demo Multi-Linked List (Code::Blocks)',
         '#include <iostream>',
         '#include "mll.h"',
+        'using namespace std;',
         '',
         'int main() {',
         '    // === FASE 1: Relasi 1-to-N (Student - Class) ===',
@@ -185,42 +211,42 @@ window.MLLSim = (function () {
       setSig: L_SET_SIG,
       setFindP: findLine('mll.cpp', 'adrStudent P = searchStudent', L_SET_SIG),
       setFindQ: findLine('mll.cpp', 'adrClass   Q = searchClass', L_SET_SIG),
-      setIf: findLine('mll.cpp', 'if (P != nullptr && Q != nullptr)', L_SET_SIG),
+      setIf: findLine('mll.cpp', 'if (P != Nil && Q != Nil)', L_SET_SIG),
       setLink: findLine('mll.cpp', 'P->nextClass = Q;', L_SET_SIG),
 
       delCSig: L_DELC_SIG,
       delCFindQ: findLine('mll.cpp', 'adrClass Q = searchClass(L2, cls);', L_DELC_SIG),
-      delCIfQ: findLine('mll.cpp', 'if (Q != nullptr)', L_DELC_SIG),
+      delCIfQ: findLine('mll.cpp', 'if (Q != Nil)', L_DELC_SIG),
       delCInitP: findLine('mll.cpp', 'adrStudent P = L1.first;', L_DELC_SIG),
-      delCWhile: findLine('mll.cpp', 'while (P != nullptr)', L_DELC_SIG),
+      delCWhile: findLine('mll.cpp', 'while (P != Nil)', L_DELC_SIG),
       delCIf: findLine('mll.cpp', 'if (P->nextClass == Q)', L_DELC_SIG),
-      delCNull: findLine('mll.cpp', 'P->nextClass = nullptr;', L_DELC_SIG),
+      delCNull: findLine('mll.cpp', 'P->nextClass = Nil;', L_DELC_SIG),
       delCNext: findLine('mll.cpp', 'P = P->next;', L_DELC_SIG),
       delCDelNode: findLine('mll.cpp', 'deleteClassNode(L2, Q);', L_DELC_SIG),
 
       addSig: L_ADD_SIG,
       addFindP: findLine('mll.cpp', 'adrStudentMN P = searchStudentMN', L_ADD_SIG),
       addFindQ: findLine('mll.cpp', 'adrCourse    Q = searchCourse', L_ADD_SIG),
-      addIf: findLine('mll.cpp', 'if (P != nullptr && Q != nullptr)', L_ADD_SIG),
+      addIf: findLine('mll.cpp', 'if (P != Nil && Q != Nil)', L_ADD_SIG),
       addAlloc: findLine('mll.cpp', 'adrCourse R = new ElmCourse;', L_ADD_SIG),
       addDup: findLine('mll.cpp', 'R->courseId = Q->courseId;', L_ADD_SIG),
-      addNext: findLine('mll.cpp', 'R->next = nullptr;', L_ADD_SIG),
+      addNext: findLine('mll.cpp', 'R->next = Nil;', L_ADD_SIG),
       addIns: findLine('mll.cpp', 'insertLastCourse(P->course, R);', L_ADD_SIG),
 
       delCSSig: L_DELCS_SIG,
       delCSFindP: findLine('mll.cpp', 'adrStudentMN P = searchStudentMN', L_DELCS_SIG),
-      delCSIf: findLine('mll.cpp', 'if (P != nullptr)', L_DELCS_SIG),
+      delCSIf: findLine('mll.cpp', 'if (P != Nil)', L_DELCS_SIG),
       delCSBody: findLine('mll.cpp', 'deleteCourseNode(P->course, cid);', L_DELCS_SIG),
 
       delSSig: L_DELS_SIG,
       delSFindP: findLine('mll.cpp', 'adrStudentMN P = searchStudentMN', L_DELS_SIG),
-      delSIf: findLine('mll.cpp', 'if (P != nullptr)', L_DELS_SIG),
+      delSIf: findLine('mll.cpp', 'if (P != Nil)', L_DELS_SIG),
       delSEmpty: findLine('mll.cpp', 'emptyList(P->course);', L_DELS_SIG),
       delSDel: findLine('mll.cpp', 'deleteStudentNode(L1, id);', L_DELS_SIG),
 
       delCGSig: L_DELCG_SIG,
       delCGInitP: findLine('mll.cpp', 'adrStudentMN P = L1.first;', L_DELCG_SIG),
-      delCGWhile: findLine('mll.cpp', 'while (P != nullptr)', L_DELCG_SIG),
+      delCGWhile: findLine('mll.cpp', 'while (P != Nil)', L_DELCG_SIG),
       delCGLoopDel: findLine('mll.cpp', 'deleteCourseNode(P->course, cid);', L_DELCG_SIG),
       delCGNext: findLine('mll.cpp', 'P = P->next;', L_DELCG_SIG),
       delCGMaster: findLine('mll.cpp', 'deleteCourseNode(L2, cid);', L_DELCG_SIG)
@@ -410,8 +436,8 @@ window.MLLSim = (function () {
         ...SEC_1N,
         file: 'mll.cpp',
         line: L.cpp.setIf,
-        callStack: `if (P != nullptr && Q != nullptr) → TRUE`,
-        subtitle: `Cek kondisi if: apakah P (${stuId}) dan Q (${clsId}) keduanya tidak nullptr? Benar! Lanjut ke baris berikutnya.`,
+        callStack: `if (P != Nil && Q != Nil) → TRUE`,
+        subtitle: `Cek kondisi if: apakah P (${stuId}) dan Q (${clsId}) keduanya tidak Nil? Benar! Lanjut ke baris berikutnya.`,
         scene: s1n,
         duration: 950
       });
@@ -503,8 +529,8 @@ window.MLLSim = (function () {
       ...SEC_DELC,
       file: 'mll.cpp',
       line: L.cpp.delCIfQ,
-      callStack: 'if (Q != nullptr) → TRUE',
-      subtitle: 'Cek if (Q != nullptr): Kelas Z memang ada di L2, jadi kita masuk ke blok pembersihan relasi.',
+      callStack: 'if (Q != Nil) → TRUE',
+      subtitle: 'Cek if (Q != Nil): Kelas Z memang ada di L2, jadi kita masuk ke blok pembersihan relasi.',
       scene: s1n,
       duration: 900
     });
@@ -534,13 +560,13 @@ window.MLLSim = (function () {
       s1n.students.forEach((s) => (s.state = 'normal'));
       s1n.ptrP = sc.id;
       stu.state = 'compare';
-      s1n.bubble = { x: sc.bx, y: 175, text: `while: P = ${sc.id} != nullptr`, tone: 'info' };
+      s1n.bubble = { x: sc.bx, y: 175, text: `while: P = ${sc.id} != Nil`, tone: 'info' };
       pushStep({
         ...SEC_DELC,
         file: 'mll.cpp',
         line: L.cpp.delCWhile,
-        callStack: `while (P != nullptr) → P = ${sc.id}`,
-        subtitle: `Cek loop while: P saat ini di Mahasiswa ${sc.id} (bukan nullptr), masuk ke dalam loop.`,
+        callStack: `while (P != Nil) → P = ${sc.id}`,
+        subtitle: `Cek loop while: P saat ini di Mahasiswa ${sc.id} (bukan Nil), masuk ke dalam loop.`,
         scene: s1n,
         duration: 850
       });
@@ -565,13 +591,13 @@ window.MLLSim = (function () {
       if (sc.match) {
         stu.state = 'targetDelete';
         stu.nextClass = null;
-        s1n.bubble = { x: sc.bx, y: 175, text: `${sc.id}->nextClass = nullptr!`, tone: 'danger' };
+        s1n.bubble = { x: sc.bx, y: 175, text: `${sc.id}->nextClass = Nil!`, tone: 'danger' };
         pushStep({
           ...SEC_DELC,
           file: 'mll.cpp',
           line: L.cpp.delCNull,
-          callStack: `${sc.id}->nextClass = nullptr;`,
-          subtitle: `Putus panah relasi! ${sc.id}->nextClass langsung diisi nullptr agar tidak jadi dangling pointer.`,
+          callStack: `${sc.id}->nextClass = Nil;`,
+          subtitle: `Putus panah relasi! ${sc.id}->nextClass langsung diisi Nil agar tidak jadi dangling pointer.`,
           scene: s1n,
           duration: 1100
         });
@@ -581,15 +607,15 @@ window.MLLSim = (function () {
       stu.state = 'normal';
       s1n.ptrP = nextStu ? nextStu.id : null;
       if (nextStu) s1n.students[nextStu.idx].state = 'active';
-      s1n.bubble = { x: sc.bx, y: 175, text: nextStu ? `P = P->next (geser ke ${nextStu.id})` : 'P = P->next → nullptr (selesai loop!)', tone: 'info' };
+      s1n.bubble = { x: sc.bx, y: 175, text: nextStu ? `P = P->next (geser ke ${nextStu.id})` : 'P = P->next → Nil (selesai loop!)', tone: 'info' };
       pushStep({
         ...SEC_DELC,
         file: 'mll.cpp',
         line: L.cpp.delCNext,
-        callStack: nextStu ? `P = P->next → ${nextStu.id}` : 'P = P->next → nullptr',
+        callStack: nextStu ? `P = P->next → ${nextStu.id}` : 'P = P->next → Nil',
         subtitle: nextStu
           ? `Geser pointer P ke mahasiswa berikutnya: ${nextStu.id}.`
-          : `P sekarang menjadi nullptr — seluruh L1 sudah disapu bersih dan loop while selesai!`,
+          : `P sekarang menjadi Nil — seluruh L1 sudah disapu bersih dan loop while selesai!`,
         scene: s1n,
         duration: 850
       });
@@ -713,7 +739,7 @@ window.MLLSim = (function () {
         ...SEC_ADD,
         file: 'mll.cpp',
         line: L.cpp.addIf,
-        callStack: 'if (P != nullptr && Q != nullptr) → TRUE',
+        callStack: 'if (P != Nil && Q != Nil) → TRUE',
         subtitle: `Cek kondisi if: P (${stuId}) dan Q (${cid}) keduanya ditemukan! Lanjut membuat node duplikat R.`,
         scene: smn,
         duration: 850
@@ -747,8 +773,8 @@ window.MLLSim = (function () {
         ...SEC_ADD,
         file: 'mll.cpp',
         line: L.cpp.addNext,
-        callStack: 'R->next = nullptr;',
-        subtitle: `Atur R->next = nullptr karena R akan menjadi elemen paling belakang di child list ${stuId}.`,
+        callStack: 'R->next = Nil;',
+        subtitle: `Atur R->next = Nil karena R akan menjadi elemen paling belakang di child list ${stuId}.`,
         scene: smn,
         duration: 850
       });
@@ -827,8 +853,8 @@ window.MLLSim = (function () {
       ...SEC_DCS,
       file: 'mll.cpp',
       line: L.cpp.delCSIf,
-      callStack: 'if (P != nullptr) → TRUE',
-      subtitle: 'Cek if (P != nullptr): Mahasiswa A ditemukan! Lanjut hapus node Y dari child list A.',
+      callStack: 'if (P != Nil) → TRUE',
+      subtitle: 'Cek if (P != Nil): Mahasiswa A ditemukan! Lanjut hapus node Y dari child list A.',
       scene: smn,
       duration: 850
     });
@@ -891,8 +917,8 @@ window.MLLSim = (function () {
       ...SEC_DELS,
       file: 'mll.cpp',
       line: L.cpp.delSIf,
-      callStack: 'if (P != nullptr) → TRUE',
-      subtitle: 'Cek if (P != nullptr): D ditemukan! Lanjut kosongkan seluruh child list-nya.',
+      callStack: 'if (P != Nil) → TRUE',
+      subtitle: 'Cek if (P != Nil): D ditemukan! Lanjut kosongkan seluruh child list-nya.',
       scene: smn,
       duration: 850
     });
@@ -976,8 +1002,8 @@ window.MLLSim = (function () {
         ...SEC_DCG,
         file: 'mll.cpp',
         line: L.cpp.delCGWhile,
-        callStack: `while (P != nullptr) → P = ${stuId}`,
-        subtitle: `Cek loop while: P di Mahasiswa ${stuId} (bukan nullptr), periksa child list-nya.`,
+        callStack: `while (P != Nil) → P = ${stuId}`,
+        subtitle: `Cek loop while: P di Mahasiswa ${stuId} (bukan Nil), periksa child list-nya.`,
         scene: smn,
         duration: 800
       });
@@ -1007,10 +1033,10 @@ window.MLLSim = (function () {
         ...SEC_DCG,
         file: 'mll.cpp',
         line: L.cpp.delCGNext,
-        callStack: nextId ? `P = P->next → ${nextId}` : 'P = P->next → nullptr (loop selesai)',
+        callStack: nextId ? `P = P->next → ${nextId}` : 'P = P->next → Nil (loop selesai)',
         subtitle: nextId
           ? `Geser pointer P ke mahasiswa berikutnya: ${nextId}.`
-          : `P menjadi nullptr — semua mahasiswa selesai diperiksa!`,
+          : `P menjadi Nil — semua mahasiswa selesai diperiksa!`,
         scene: smn,
         duration: 800
       });

@@ -122,7 +122,7 @@ window.BSTApp = window.BSTApp || {};
           visible: rootUid !== null,
           isNull: rootUid === null,
           targetUid: rootUid,
-          label: rootUid === null ? 'root = nullptr' : 'root'
+          label: rootUid === null ? 'root = Nil' : 'root'
         },
         marker: opts.marker || null,
         bubble: opts.bubble || null,
@@ -257,10 +257,10 @@ window.BSTApp = window.BSTApp || {};
       ...SEC_CREATE,
       file: 'tree.cpp',
       line: L.cpp.createTreeBody,
-      callStack: 'createTree(root) → root = nullptr',
-      subtitle: 'root diisi nullptr! Artinya pohon masih kosong melompong dan belum ada satu pun node di kanvas.',
+      callStack: 'createTree(root) → root = Nil',
+      subtitle: 'root diisi Nil! Artinya pohon masih kosong melompong dan belum ada satu pun node di kanvas.',
       duration: 1600,
-      rootPointer: { visible: true, isNull: true, targetUid: null, label: 'root = nullptr' }
+      rootPointer: { visible: true, isNull: true, targetUid: null, label: 'root = Nil' }
     });
 
     // =========================================================================
@@ -363,8 +363,8 @@ window.BSTApp = window.BSTApp || {};
         ...SEC_INSERT,
         file: 'tree.cpp',
         line: L.cpp.createNodeLeft,
-        callStack: `createNode(${item.val}) → p->left = nullptr;`,
-        subtitle: `Baris 3: atur cabang kiri (p->left) menjadi nullptr karena node baru belum punya anak kiri.`,
+        callStack: `createNode(${item.val}) → p->left = Nil;`,
+        subtitle: `Baris 3: atur cabang kiri (p->left) menjadi Nil karena node baru belum punya anak kiri.`,
         nodeStates: { [item.uid]: { state: 'creating', showNullPtrs: 'left' } },
         duration: 800
       });
@@ -373,8 +373,8 @@ window.BSTApp = window.BSTApp || {};
         ...SEC_INSERT,
         file: 'tree.cpp',
         line: L.cpp.createNodeRight,
-        callStack: `createNode(${item.val}) → p->right = nullptr;`,
-        subtitle: `Baris 4: atur cabang kanan (p->right) menjadi nullptr.`,
+        callStack: `createNode(${item.val}) → p->right = Nil;`,
+        subtitle: `Baris 4: atur cabang kanan (p->right) menjadi Nil.`,
         nodeStates: { [item.uid]: { state: 'creating', showNullPtrs: true } },
         duration: 800
       });
@@ -423,8 +423,8 @@ window.BSTApp = window.BSTApp || {};
           ...SEC_INSERT,
           file: 'tree.cpp',
           line: L.cpp.insertIfNull,
-          callStack: `if (root == nullptr) → FALSE (root = ${cmpNode.value})`,
-          subtitle: `Cek if (root == nullptr): Salah! Saat ini root menunjuk node ${cmpNode.value}, jadi lanjut bandingkan nilainya.`,
+          callStack: `if (root == Nil) → FALSE (root = ${cmpNode.value})`,
+          subtitle: `Cek if (root == Nil): Salah! Saat ini root menunjuk node ${cmpNode.value}, jadi lanjut bandingkan nilainya.`,
           nodeStates: {
             [item.uid]: { state: 'moving' },
             [cmpNode.uid]: { state: 'compare' }
@@ -473,15 +473,15 @@ window.BSTApp = window.BSTApp || {};
         });
       }
 
-      // Sampai di slot kosong (root == nullptr) -> pasang node & gambar garis penghubung!
+      // Sampai di slot kosong (root == Nil) -> pasang node & gambar garis penghubung!
       pushStep({
         ...SEC_INSERT,
         file: 'tree.cpp',
         line: L.cpp.insertIfNull,
-        callStack: `insertNode(root=nullptr, p=${item.val})`,
+        callStack: `insertNode(root=Nil, p=${item.val})`,
         subtitle: item.slot === 'root'
-          ? `Cek kondisi: apakah root == nullptr? Benar! Pohon masih kosong, jadi ${item.val} akan jadi Akar (Root)!`
-          : `Cabang tujuan masih kosong (nullptr)! Ini tempat yang pas untuk meletakkan node ${item.val}.`,
+          ? `Cek kondisi: apakah root == Nil? Benar! Pohon masih kosong, jadi ${item.val} akan jadi Akar (Root)!`
+          : `Cabang tujuan masih kosong (Nil)! Ini tempat yang pas untuk meletakkan node ${item.val}.`,
         nodeStates: { [item.uid]: { state: 'moving' } },
         duration: 850
       });
@@ -543,7 +543,7 @@ window.BSTApp = window.BSTApp || {};
       ...SEC_SEARCH,
       file: 'tree.cpp',
       line: L.cpp.searchIfFound,
-      callStack: 'if (root == nullptr || 50 == 40) → FALSE',
+      callStack: 'if (root == Nil || 50 == 40) → FALSE',
       subtitle: 'Cek baris if pertama: root tidak kosong dan 50 != 40, jadi lanjut ke else if.',
       nodeStates: { n50: { state: 'compare' } },
       marker: { x: LAYOUT.slots.root.x, y: LAYOUT.slots.root.y, color: '#8b5cf6', label: 'Cari 40' },
@@ -581,7 +581,7 @@ window.BSTApp = window.BSTApp || {};
       ...SEC_SEARCH,
       file: 'tree.cpp',
       line: L.cpp.searchIfFound,
-      callStack: 'if (root == nullptr || 30 == 40) → FALSE',
+      callStack: 'if (root == Nil || 30 == 40) → FALSE',
       subtitle: 'Di node 30: cek if pertama — 30 bukan 40, lanjut ke cabang berikutnya.',
       nodeStates: { n30: { state: 'compare' } },
       dimUids: dimRightOf50,
@@ -701,10 +701,10 @@ window.BSTApp = window.BSTApp || {};
       ...SEC_SEARCH,
       file: 'tree.cpp',
       line: L.cpp.searchRetRoot,
-      callStack: 'searchNode(root=nullptr, x=99) → return nullptr',
-      subtitle: 'Ups, cabang kanan 80 kosong (root == nullptr)! Muncul tanda merah: angka 99 TIDAK DITEMUKAN di pohon.',
+      callStack: 'searchNode(root=Nil, x=99) → return Nil',
+      subtitle: 'Ups, cabang kanan 80 kosong (root == Nil)! Muncul tanda merah: angka 99 TIDAK DITEMUKAN di pohon.',
       dimUids: dimSearch99Step2,
-      marker: { x: LAYOUT.slots.RRR.x, y: LAYOUT.slots.RRR.y, color: '#ef4444', label: 'nullptr' },
+      marker: { x: LAYOUT.slots.RRR.x, y: LAYOUT.slots.RRR.y, color: '#ef4444', label: 'Nil' },
       nullMiss: { x: LAYOUT.slots.RRR.x, y: LAYOUT.slots.RRR.y, text: '99 Tidak Ketemu ✕' },
       edgeStates: { n70: 'active', n80: 'active' },
       duration: 1700
@@ -902,7 +902,7 @@ window.BSTApp = window.BSTApp || {};
       file: 'tree.cpp',
       line: L.cpp.deleteCase1If,
       callStack: 'deleteNode(root=20, x=20) → Kasus 1 (Daun)',
-      subtitle: 'Ketemu node 20! Cek anaknya: left == nullptr dan right == nullptr. Benar, 20 adalah node daun tanpa anak!',
+      subtitle: 'Ketemu node 20! Cek anaknya: left == Nil dan right == Nil. Benar, 20 adalah node daun tanpa anak!',
       nodeStates: { n20: { state: 'targetDelete' } },
       marker: { x: LAYOUT.slots.LL.x, y: LAYOUT.slots.LL.y, color: '#f43f5e', label: 'Daun (0 Anak)' },
       bubble: { x: LAYOUT.slots.LL.x, y: LAYOUT.slots.LL.y, text: 'Tidak punya anak → Hapus langsung!', tone: 'danger' },
@@ -913,7 +913,7 @@ window.BSTApp = window.BSTApp || {};
       ...SEC_DEL1,
       file: 'tree.cpp',
       line: L.cpp.deleteCase1Del,
-      callStack: 'delete root (20); root = nullptr;',
+      callStack: 'delete root (20); root = Nil;',
       subtitle: 'Node 20 memudar hilang (fade-out) dari memori dan garis cabang dari 30 langsung terhapus bersih!',
       nodeStates: { n20: { state: 'deleting' } },
       edgeStates: { n20: 'deleting' },
@@ -960,8 +960,8 @@ window.BSTApp = window.BSTApp || {};
       ...SEC_DEL2,
       file: 'tree.cpp',
       line: L.cpp.deleteCase2LIf,
-      callStack: 'deleteNode(root=30) → root->left == nullptr',
-      subtitle: 'Ketemu 30! Cabang kirinya kosong (root->left == nullptr), tapi punya 1 anak di kanan yaitu 40.',
+      callStack: 'deleteNode(root=30) → root->left == Nil',
+      subtitle: 'Ketemu 30! Cabang kirinya kosong (root->left == Nil), tapi punya 1 anak di kanan yaitu 40.',
       nodeStates: { n30: { state: 'targetDelete' }, n40: { state: 'successor' } },
       marker: { x: LAYOUT.slots.L.x, y: LAYOUT.slots.L.y, color: '#f43f5e', label: '1 Anak (Kanan)' },
       bubble: { x: LAYOUT.slots.L.x, y: LAYOUT.slots.L.y, text: 'Punya 1 anak (40) → Naikkan 40!', tone: 'danger' },
@@ -1288,7 +1288,7 @@ window.BSTApp = window.BSTApp || {};
       ...SEC_MIN,
       file: 'tree.cpp',
       line: L.cpp.minWhile,
-      callStack: 'while (root->left != nullptr) → 60 → 40',
+      callStack: 'while (root->left != Nil) → 60 → 40',
       subtitle: 'Cek root->left: ada node 40! Penanda meluncur menyusuri cabang kiri menuju 40.',
       nodeStates: { n50: { state: 'compare' }, n40: { state: 'compare' } },
       edgeStates: { n40: 'active' },
@@ -1302,7 +1302,7 @@ window.BSTApp = window.BSTApp || {};
       file: 'tree.cpp',
       line: L.cpp.minRet,
       callStack: 'getMinValue(root) → return 40',
-      subtitle: 'Cabang kiri 40 sudah nullptr (mentok paling kiri)! Jadi Nilai Terkecil di pohon BST adalah 40!',
+      subtitle: 'Cabang kiri 40 sudah Nil (mentok paling kiri)! Jadi Nilai Terkecil di pohon BST adalah 40!',
       nodeStates: { n40: { state: 'found', tag: 'MIN = 40', tagTone: 'emerald' } },
       edgeStates: { n40: 'active' },
       marker: { x: LAYOUT.slots.L.x, y: LAYOUT.slots.L.y, color: '#10b981', label: 'Terkecil!', pulse: true },
@@ -1328,7 +1328,7 @@ window.BSTApp = window.BSTApp || {};
       ...SEC_MAX,
       file: 'tree.cpp',
       line: L.cpp.maxWhile,
-      callStack: 'while (root->right != nullptr) → 60 → 70',
+      callStack: 'while (root->right != Nil) → 60 → 70',
       subtitle: 'Dari 60, cabang kanan ada 70! Penanda meluncur ke kanan menuju node 70.',
       nodeStates: { n50: { state: 'compare' }, n70: { state: 'compare' } },
       edgeStates: { n70: 'active' },
@@ -1340,7 +1340,7 @@ window.BSTApp = window.BSTApp || {};
       ...SEC_MAX,
       file: 'tree.cpp',
       line: L.cpp.maxWhile,
-      callStack: 'while (root->right != nullptr) → 70 → 80',
+      callStack: 'while (root->right != Nil) → 70 → 80',
       subtitle: 'Dari 70, cabang kanan masih ada lagi yaitu 80! Lanjut meluncur ke kanan menuju 80.',
       nodeStates: { n70: { state: 'compare' }, n80: { state: 'compare' } },
       edgeStates: { n70: 'active', n80: 'active' },
@@ -1354,7 +1354,7 @@ window.BSTApp = window.BSTApp || {};
       file: 'tree.cpp',
       line: L.cpp.maxRet,
       callStack: 'getMaxValue(root) → return 80',
-      subtitle: 'Cabang kanan 80 sudah nullptr (mentok paling kanan)! Jadi Nilai Terbesar di pohon BST adalah 80!',
+      subtitle: 'Cabang kanan 80 sudah Nil (mentok paling kanan)! Jadi Nilai Terbesar di pohon BST adalah 80!',
       nodeStates: { n80: { state: 'found', tag: 'MAX = 80', tagTone: 'amber' } },
       edgeStates: { n70: 'active', n80: 'active' },
       marker: { x: LAYOUT.slots.RR.x, y: LAYOUT.slots.RR.y, color: '#f59e0b', label: 'Terbesar!', pulse: true },
