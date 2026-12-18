@@ -278,13 +278,13 @@ window.BSTApp = window.BSTApp || {};
     });
 
     const insertSequence = [
-      { val: 50, uid: 'n50', slot: 'root', path: [], detailedCreate: true },
-      { val: 30, uid: 'n30', slot: 'L',    path: [{ uid: 'n50', dir: 'left' }], detailedCreate: true },
-      { val: 70, uid: 'n70', slot: 'R',    path: [{ uid: 'n50', dir: 'right' }], detailedCreate: false },
-      { val: 20, uid: 'n20', slot: 'LL',   path: [{ uid: 'n50', dir: 'left' }, { uid: 'n30', dir: 'left' }], detailedCreate: false },
-      { val: 40, uid: 'n40', slot: 'LR',   path: [{ uid: 'n50', dir: 'left' }, { uid: 'n30', dir: 'right' }], detailedCreate: false },
-      { val: 60, uid: 'n60', slot: 'RL',   path: [{ uid: 'n50', dir: 'right' }, { uid: 'n70', dir: 'left' }], detailedCreate: false },
-      { val: 80, uid: 'n80', slot: 'RR',   path: [{ uid: 'n50', dir: 'right' }, { uid: 'n70', dir: 'right' }], detailedCreate: false }
+      { val: 50, uid: 'n50', slot: 'root', path: [] },
+      { val: 30, uid: 'n30', slot: 'L',    path: [{ uid: 'n50', dir: 'left' }] },
+      { val: 70, uid: 'n70', slot: 'R',    path: [{ uid: 'n50', dir: 'right' }] },
+      { val: 20, uid: 'n20', slot: 'LL',   path: [{ uid: 'n50', dir: 'left' }, { uid: 'n30', dir: 'left' }] },
+      { val: 40, uid: 'n40', slot: 'LR',   path: [{ uid: 'n50', dir: 'left' }, { uid: 'n30', dir: 'right' }] },
+      { val: 60, uid: 'n60', slot: 'RL',   path: [{ uid: 'n50', dir: 'right' }, { uid: 'n70', dir: 'left' }] },
+      { val: 80, uid: 'n80', slot: 'RR',   path: [{ uid: 'n50', dir: 'right' }, { uid: 'n70', dir: 'right' }] }
     ];
 
     insertSequence.forEach((item, idx) => {
@@ -293,14 +293,24 @@ window.BSTApp = window.BSTApp || {};
       const parentUid = parentStep ? parentStep.uid : null;
       const side = parentStep ? parentStep.dir : null;
 
+      // 0) Loop for di main.cpp
+      pushStep({
+        ...SEC_INSERT,
+        file: 'main.cpp',
+        line: L.main.forLoop,
+        callStack: `main() → for (i = ${idx}; i < 7; i++)`,
+        subtitle: `Iterasi ke-${idx + 1} (i = ${idx}): data[${idx}] = ${item.val}. Karena ${idx} < 7, masuk ke dalam loop for!`,
+        duration: 750
+      });
+
       // 1) Panggil createNode dari main.cpp
       pushStep({
         ...SEC_INSERT,
         file: 'main.cpp',
         line: L.main.createNode,
         callStack: `main() [i=${idx}] → createNode(${item.val})`,
-        subtitle: `Angka ke-${idx + 1} adalah ${item.val}. Kita panggil createNode(${item.val}) untuk membuat kotak node baru.`,
-        duration: 900
+        subtitle: `Panggil createNode(${item.val}) untuk membuat kotak node baru di memori.`,
+        duration: 800
       });
 
       // Buat node staging di pojok kiri atas
@@ -318,61 +328,66 @@ window.BSTApp = window.BSTApp || {};
         dimmed: false
       };
 
-      if (item.detailedCreate) {
-        // Tampilkan detail tiap baris createNode untuk 2 angka pertama agar siswa paham betul
-        nodes.push(newNode);
-        pushStep({
-          ...SEC_INSERT,
-          file: 'tree.cpp',
-          line: L.cpp.createNodeNew,
-          callStack: `createNode(${item.val}) → new Node`,
-          subtitle: `Di createNode(${item.val}), komputer memesan kotak Node baru di memori (pojok kiri atas) dengan animasi membesar lembut.`,
-          nodeStates: { [item.uid]: { state: 'creating', value: '?', showNullPtrs: false } },
-          duration: 1100
-        });
+      // Jalankan createNode BARIS DEMI BARIS untuk setiap angka!
+      pushStep({
+        ...SEC_INSERT,
+        file: 'tree.cpp',
+        line: L.cpp.createNodeSig,
+        callStack: `createNode(x = ${item.val})`,
+        subtitle: `Masuk ke fungsi createNode di tree.cpp dengan parameter x = ${item.val}.`,
+        duration: 700
+      });
 
-        pushStep({
-          ...SEC_INSERT,
-          file: 'tree.cpp',
-          line: L.cpp.createNodeInfo,
-          callStack: `createNode(${item.val}) → p->info = ${item.val}`,
-          subtitle: `Isi bagian info pada node baru p dengan angka ${item.val}!`,
-          nodeStates: { [item.uid]: { state: 'creating', value: item.val, showNullPtrs: false } },
-          duration: 1000
-        });
+      nodes.push(newNode);
+      pushStep({
+        ...SEC_INSERT,
+        file: 'tree.cpp',
+        line: L.cpp.createNodeNew,
+        callStack: `createNode(${item.val}) → adrNode p = new Node;`,
+        subtitle: `Baris 1: pesan kotak Node kosong baru di memori (pojok kiri atas) dan simpan alamatnya di pointer p.`,
+        nodeStates: { [item.uid]: { state: 'creating', value: '?', showNullPtrs: false } },
+        duration: 850
+      });
 
-        pushStep({
-          ...SEC_INSERT,
-          file: 'tree.cpp',
-          line: L.cpp.createNodeLeft,
-          callStack: `createNode(${item.val}) → p->left = nullptr`,
-          subtitle: `Atur panah kiri (p->left) menjadi nullptr karena node baru belum punya anak kiri.`,
-          nodeStates: { [item.uid]: { state: 'creating', showNullPtrs: 'left' } },
-          duration: 950
-        });
+      pushStep({
+        ...SEC_INSERT,
+        file: 'tree.cpp',
+        line: L.cpp.createNodeInfo,
+        callStack: `createNode(${item.val}) → p->info = ${item.val};`,
+        subtitle: `Baris 2: isi bagian info pada node baru p dengan angka ${item.val}!`,
+        nodeStates: { [item.uid]: { state: 'creating', value: item.val, showNullPtrs: false } },
+        duration: 850
+      });
 
-        pushStep({
-          ...SEC_INSERT,
-          file: 'tree.cpp',
-          line: L.cpp.createNodeRight,
-          callStack: `createNode(${item.val}) → p->right = nullptr`,
-          subtitle: `Atur juga panah kanan (p->right) menjadi nullptr, lalu kembalikan alamat node p!`,
-          nodeStates: { [item.uid]: { state: 'creating', showNullPtrs: true } },
-          duration: 1050
-        });
-      } else {
-        // Ringkas namun tetap memanggil createNode & menampilkan scale-in + left/right nullptr
-        nodes.push(newNode);
-        pushStep({
-          ...SEC_INSERT,
-          file: 'tree.cpp',
-          line: L.cpp.createNodeSig,
-          callStack: `createNode(${item.val}) → p->info=${item.val}, left=null, right=null`,
-          subtitle: `Node baru bernilai ${item.val} muncul di pojok kiri atas lengkap dengan cabang left = nullptr dan right = nullptr.`,
-          nodeStates: { [item.uid]: { state: 'creating', showNullPtrs: true } },
-          duration: 1100
-        });
-      }
+      pushStep({
+        ...SEC_INSERT,
+        file: 'tree.cpp',
+        line: L.cpp.createNodeLeft,
+        callStack: `createNode(${item.val}) → p->left = nullptr;`,
+        subtitle: `Baris 3: atur cabang kiri (p->left) menjadi nullptr karena node baru belum punya anak kiri.`,
+        nodeStates: { [item.uid]: { state: 'creating', showNullPtrs: 'left' } },
+        duration: 800
+      });
+
+      pushStep({
+        ...SEC_INSERT,
+        file: 'tree.cpp',
+        line: L.cpp.createNodeRight,
+        callStack: `createNode(${item.val}) → p->right = nullptr;`,
+        subtitle: `Baris 4: atur cabang kanan (p->right) menjadi nullptr.`,
+        nodeStates: { [item.uid]: { state: 'creating', showNullPtrs: true } },
+        duration: 800
+      });
+
+      pushStep({
+        ...SEC_INSERT,
+        file: 'tree.cpp',
+        line: L.cpp.createNodeRet,
+        callStack: `createNode(${item.val}) → return p;`,
+        subtitle: `Baris 5: kembalikan alamat node p (${item.val}) kembali ke main.cpp!`,
+        nodeStates: { [item.uid]: { state: 'creating', showNullPtrs: true } },
+        duration: 750
+      });
 
       // 2) Panggil insertNode(root, p)
       pushStep({
@@ -385,6 +400,16 @@ window.BSTApp = window.BSTApp || {};
         duration: 850
       });
 
+      pushStep({
+        ...SEC_INSERT,
+        file: 'tree.cpp',
+        line: L.cpp.insertSig,
+        callStack: `insertNode(root, p=${item.val})`,
+        subtitle: `Masuk ke prosedur insertNode di tree.cpp untuk mencari slot yang tepat bagi node ${item.val}.`,
+        nodeStates: { [item.uid]: { state: 'moving', showNullPtrs: true } },
+        duration: 700
+      });
+
       // Telusuri jalur perbandingan dari root sampai tempat kosong
       for (const hop of item.path) {
         const cmpNode = findNode(hop.uid);
@@ -393,6 +418,19 @@ window.BSTApp = window.BSTApp || {};
         newNode.x = cmpNode.x + (goLeft ? -62 : 62);
         newNode.y = cmpNode.y - 46;
         newNode.showNullPtrs = false;
+
+        pushStep({
+          ...SEC_INSERT,
+          file: 'tree.cpp',
+          line: L.cpp.insertIfNull,
+          callStack: `if (root == nullptr) → FALSE (root = ${cmpNode.value})`,
+          subtitle: `Cek if (root == nullptr): Salah! Saat ini root menunjuk node ${cmpNode.value}, jadi lanjut bandingkan nilainya.`,
+          nodeStates: {
+            [item.uid]: { state: 'moving' },
+            [cmpNode.uid]: { state: 'compare' }
+          },
+          duration: 750
+        });
 
         pushStep({
           ...SEC_INSERT,
@@ -414,7 +452,7 @@ window.BSTApp = window.BSTApp || {};
               : `${item.val} > ${cmpNode.value} → Belok Kanan`,
             tone: goLeft ? 'left' : 'right'
           },
-          duration: 1200
+          duration: 1050
         });
 
         pushStep({
@@ -487,7 +525,29 @@ window.BSTApp = window.BSTApp || {};
       line: L.main.search40,
       callStack: 'main() → searchNode(root, 40)',
       subtitle: 'Pohon BST sudah berisi 7 angka rapi! Sekarang kita coba fitur pencarian: cari angka 40 dengan searchNode(root, 40).',
-      duration: 1250
+      duration: 1150
+    });
+
+    pushStep({
+      ...SEC_SEARCH,
+      file: 'tree.cpp',
+      line: L.cpp.searchSig,
+      callStack: 'searchNode(root=50, x=40)',
+      subtitle: 'Masuk ke fungsi searchNode di tree.cpp mulai dari root (50) dengan target x = 40.',
+      nodeStates: { n50: { state: 'compare' } },
+      marker: { x: LAYOUT.slots.root.x, y: LAYOUT.slots.root.y, color: '#8b5cf6', label: 'Cari 40' },
+      duration: 800
+    });
+
+    pushStep({
+      ...SEC_SEARCH,
+      file: 'tree.cpp',
+      line: L.cpp.searchIfFound,
+      callStack: 'if (root == nullptr || 50 == 40) → FALSE',
+      subtitle: 'Cek baris if pertama: root tidak kosong dan 50 != 40, jadi lanjut ke else if.',
+      nodeStates: { n50: { state: 'compare' } },
+      marker: { x: LAYOUT.slots.root.x, y: LAYOUT.slots.root.y, color: '#8b5cf6', label: 'Cari 40' },
+      duration: 800
     });
 
     // Cek di 50 -> 40 < 50 -> belok kiri (cabang kanan 70,60,80 memudar!)
@@ -496,25 +556,38 @@ window.BSTApp = window.BSTApp || {};
       ...SEC_SEARCH,
       file: 'tree.cpp',
       line: L.cpp.searchElseLt,
-      callStack: 'searchNode(root=50, x=40)',
+      callStack: 'else if (40 < 50) → TRUE',
       subtitle: 'Mulai dari root (50). Apakah 40 < 50? YA! Maka seluruh cabang kanan tidak perlu diperiksa lagi (memudar).',
       nodeStates: { n50: { state: 'compare' } },
       dimUids: dimRightOf50,
       marker: { x: LAYOUT.slots.root.x, y: LAYOUT.slots.root.y, color: '#8b5cf6', label: 'Cari 40' },
       bubble: { x: LAYOUT.slots.root.x, y: LAYOUT.slots.root.y, text: '40 < 50 → Belok Kiri', tone: 'left' },
-      duration: 1350
+      duration: 1150
     });
 
     pushStep({
       ...SEC_SEARCH,
       file: 'tree.cpp',
       line: L.cpp.searchGoLeft,
-      callStack: 'searchNode(root=30, x=40)',
+      callStack: 'return searchNode(root->left, 40) → 30',
       subtitle: 'Cincin penanda meluncur ke cabang kiri menuju node 30.',
       dimUids: dimRightOf50,
       marker: { x: LAYOUT.slots.L.x, y: LAYOUT.slots.L.y, color: '#8b5cf6', label: 'Cari 40' },
       edgeStates: { n30: 'active' },
-      duration: 950
+      duration: 850
+    });
+
+    pushStep({
+      ...SEC_SEARCH,
+      file: 'tree.cpp',
+      line: L.cpp.searchIfFound,
+      callStack: 'if (root == nullptr || 30 == 40) → FALSE',
+      subtitle: 'Di node 30: cek if pertama — 30 bukan 40, lanjut ke cabang berikutnya.',
+      nodeStates: { n30: { state: 'compare' } },
+      dimUids: dimRightOf50,
+      marker: { x: LAYOUT.slots.L.x, y: LAYOUT.slots.L.y, color: '#8b5cf6', label: 'Cari 40' },
+      edgeStates: { n30: 'active' },
+      duration: 750
     });
 
     // Cek di 30 -> 40 > 30 -> belok kanan (cabang kiri 20 ikut memudar!)
@@ -523,39 +596,52 @@ window.BSTApp = window.BSTApp || {};
       ...SEC_SEARCH,
       file: 'tree.cpp',
       line: L.cpp.searchElse,
-      callStack: 'searchNode(root=30, x=40)',
+      callStack: 'else (40 > 30) → Belok Kanan',
       subtitle: 'Di node 30: angka 40 lebih besar dari 30, jadi kita masuk blok else dan belok ke kanan! Cabang kiri (20) memudar.',
       nodeStates: { n30: { state: 'compare' } },
       dimUids: dimSearch40Step2,
       marker: { x: LAYOUT.slots.L.x, y: LAYOUT.slots.L.y, color: '#8b5cf6', label: 'Cari 40' },
       bubble: { x: LAYOUT.slots.L.x, y: LAYOUT.slots.L.y, text: '40 > 30 → Belok Kanan', tone: 'right' },
-      duration: 1300
+      duration: 1100
     });
 
     pushStep({
       ...SEC_SEARCH,
       file: 'tree.cpp',
       line: L.cpp.searchGoRight,
-      callStack: 'searchNode(root=40, x=40)',
+      callStack: 'return searchNode(root->right, 40) → 40',
       subtitle: 'Penanda bergerak ke cabang kanan menuju node 40.',
       dimUids: dimSearch40Step2,
       marker: { x: LAYOUT.slots.LR.x, y: LAYOUT.slots.LR.y, color: '#8b5cf6', label: 'Cari 40' },
       edgeStates: { n30: 'active', n40: 'active' },
-      duration: 950
+      duration: 850
     });
 
     pushStep({
       ...SEC_SEARCH,
       file: 'tree.cpp',
       line: L.cpp.searchIfFound,
-      callStack: 'searchNode(root=40, x=40) → KETEMU!',
-      subtitle: 'Cek kondisi: root->info == 40! Hore, angka 40 KETEMU! Node menyala hijau terang dan fungsi mengembalikan alamat node 40.',
+      callStack: 'if (root->info == 40) → TRUE (KETEMU!)',
+      subtitle: 'Cek kondisi: root->info == 40! Hore, angka 40 KETEMU!',
       nodeStates: { n40: { state: 'found' } },
       dimUids: dimSearch40Step2,
       marker: { x: LAYOUT.slots.LR.x, y: LAYOUT.slots.LR.y, color: '#10b981', label: 'Ketemu!', pulse: true },
       bubble: { x: LAYOUT.slots.LR.x, y: LAYOUT.slots.LR.y, text: '40 == 40 ✓ Ketemu!', tone: 'success' },
       edgeStates: { n30: 'active', n40: 'active' },
-      duration: 1600
+      duration: 1050
+    });
+
+    pushStep({
+      ...SEC_SEARCH,
+      file: 'tree.cpp',
+      line: L.cpp.searchRetRoot,
+      callStack: 'return root; (alamat node 40)',
+      subtitle: 'Baris return root: fungsi mengembalikan alamat node 40 kembali ke main.cpp!',
+      nodeStates: { n40: { state: 'found' } },
+      dimUids: dimSearch40Step2,
+      marker: { x: LAYOUT.slots.LR.x, y: LAYOUT.slots.LR.y, color: '#10b981', label: 'Ketemu!', pulse: true },
+      edgeStates: { n30: 'active', n40: 'active' },
+      duration: 1100
     });
 
     // --- 4B: Cari 99 (Tidak Ketemu) ---

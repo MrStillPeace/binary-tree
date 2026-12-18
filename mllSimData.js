@@ -155,13 +155,21 @@ window.MLLSim = (function () {
     }
   };
 
-  function findLine(fileId, needle) {
+  function findLine(fileId, needle, startLine) {
     const lines = FILES[fileId].lines;
-    for (let i = 0; i < lines.length; i++) {
+    const from = Math.max(0, (startLine || 1) - 1);
+    for (let i = from; i < lines.length; i++) {
       if (lines[i].includes(needle)) return i + 1;
     }
     throw new Error('Line not found in ' + fileId + ': ' + needle);
   }
+
+  const L_SET_SIG = findLine('mll.cpp', 'void setClass(');
+  const L_DELC_SIG = findLine('mll.cpp', 'void delClass(');
+  const L_ADD_SIG = findLine('mll.cpp', 'void addCourse(');
+  const L_DELCS_SIG = findLine('mll.cpp', 'void delCourseStudent(');
+  const L_DELS_SIG = findLine('mll.cpp', 'void delStudent(');
+  const L_DELCG_SIG = findLine('mll.cpp', 'void delCourseGlobal(');
 
   const L = {
     h: {
@@ -174,42 +182,56 @@ window.MLLSim = (function () {
       childList: findLine('mll.h', 'ListCourse course;')
     },
     cpp: {
-      setSig: findLine('mll.cpp', 'void setClass('),
-      setFindP: findLine('mll.cpp', 'adrStudent P = searchStudent'),
-      setFindQ: findLine('mll.cpp', 'adrClass   Q = searchClass'),
-      setLink: findLine('mll.cpp', 'P->nextClass = Q;'),
+      setSig: L_SET_SIG,
+      setFindP: findLine('mll.cpp', 'adrStudent P = searchStudent', L_SET_SIG),
+      setFindQ: findLine('mll.cpp', 'adrClass   Q = searchClass', L_SET_SIG),
+      setIf: findLine('mll.cpp', 'if (P != nullptr && Q != nullptr)', L_SET_SIG),
+      setLink: findLine('mll.cpp', 'P->nextClass = Q;', L_SET_SIG),
 
-      delCSig: findLine('mll.cpp', 'void delClass('),
-      delCFindQ: findLine('mll.cpp', 'adrClass Q = searchClass(L2, cls);'),
-      delCInitP: findLine('mll.cpp', 'adrStudent P = L1.first;'),
-      delCWhile: findLine('mll.cpp', 'while (P != nullptr)'),
-      delCIf: findLine('mll.cpp', 'if (P->nextClass == Q)'),
-      delCNull: findLine('mll.cpp', 'P->nextClass = nullptr;'),
-      delCDelNode: findLine('mll.cpp', 'deleteClassNode(L2, Q);'),
+      delCSig: L_DELC_SIG,
+      delCFindQ: findLine('mll.cpp', 'adrClass Q = searchClass(L2, cls);', L_DELC_SIG),
+      delCIfQ: findLine('mll.cpp', 'if (Q != nullptr)', L_DELC_SIG),
+      delCInitP: findLine('mll.cpp', 'adrStudent P = L1.first;', L_DELC_SIG),
+      delCWhile: findLine('mll.cpp', 'while (P != nullptr)', L_DELC_SIG),
+      delCIf: findLine('mll.cpp', 'if (P->nextClass == Q)', L_DELC_SIG),
+      delCNull: findLine('mll.cpp', 'P->nextClass = nullptr;', L_DELC_SIG),
+      delCNext: findLine('mll.cpp', 'P = P->next;', L_DELC_SIG),
+      delCDelNode: findLine('mll.cpp', 'deleteClassNode(L2, Q);', L_DELC_SIG),
 
-      addSig: findLine('mll.cpp', 'void addCourse('),
-      addFindPQ: findLine('mll.cpp', 'adrStudentMN P = searchStudentMN'),
-      addAlloc: findLine('mll.cpp', 'adrCourse R = new ElmCourse;'),
-      addDup: findLine('mll.cpp', 'R->courseId = Q->courseId;'),
-      addIns: findLine('mll.cpp', 'insertLastCourse(P->course, R);'),
+      addSig: L_ADD_SIG,
+      addFindP: findLine('mll.cpp', 'adrStudentMN P = searchStudentMN', L_ADD_SIG),
+      addFindQ: findLine('mll.cpp', 'adrCourse    Q = searchCourse', L_ADD_SIG),
+      addIf: findLine('mll.cpp', 'if (P != nullptr && Q != nullptr)', L_ADD_SIG),
+      addAlloc: findLine('mll.cpp', 'adrCourse R = new ElmCourse;', L_ADD_SIG),
+      addDup: findLine('mll.cpp', 'R->courseId = Q->courseId;', L_ADD_SIG),
+      addNext: findLine('mll.cpp', 'R->next = nullptr;', L_ADD_SIG),
+      addIns: findLine('mll.cpp', 'insertLastCourse(P->course, R);', L_ADD_SIG),
 
-      delCSSig: findLine('mll.cpp', 'void delCourseStudent('),
-      delCSBody: findLine('mll.cpp', 'deleteCourseNode(P->course, cid);'),
+      delCSSig: L_DELCS_SIG,
+      delCSFindP: findLine('mll.cpp', 'adrStudentMN P = searchStudentMN', L_DELCS_SIG),
+      delCSIf: findLine('mll.cpp', 'if (P != nullptr)', L_DELCS_SIG),
+      delCSBody: findLine('mll.cpp', 'deleteCourseNode(P->course, cid);', L_DELCS_SIG),
 
-      delSSig: findLine('mll.cpp', 'void delStudent('),
-      delSEmpty: findLine('mll.cpp', 'emptyList(P->course);'),
-      delSDel: findLine('mll.cpp', 'deleteStudentNode(L1, id);'),
+      delSSig: L_DELS_SIG,
+      delSFindP: findLine('mll.cpp', 'adrStudentMN P = searchStudentMN', L_DELS_SIG),
+      delSIf: findLine('mll.cpp', 'if (P != nullptr)', L_DELS_SIG),
+      delSEmpty: findLine('mll.cpp', 'emptyList(P->course);', L_DELS_SIG),
+      delSDel: findLine('mll.cpp', 'deleteStudentNode(L1, id);', L_DELS_SIG),
 
-      delCGSig: findLine('mll.cpp', 'void delCourseGlobal('),
-      delCGWhile: findLine('mll.cpp', 'adrStudentMN P = L1.first;'),
-      delCGLoopDel: findLine('mll.cpp', 'deleteCourseNode(P->course, cid);'),
-      delCGMaster: findLine('mll.cpp', 'deleteCourseNode(L2, cid);')
+      delCGSig: L_DELCG_SIG,
+      delCGInitP: findLine('mll.cpp', 'adrStudentMN P = L1.first;', L_DELCG_SIG),
+      delCGWhile: findLine('mll.cpp', 'while (P != nullptr)', L_DELCG_SIG),
+      delCGLoopDel: findLine('mll.cpp', 'deleteCourseNode(P->course, cid);', L_DELCG_SIG),
+      delCGNext: findLine('mll.cpp', 'P = P->next;', L_DELCG_SIG),
+      delCGMaster: findLine('mll.cpp', 'deleteCourseNode(L2, cid);', L_DELCG_SIG)
     },
     main: {
       setAX: findLine('main.cpp', 'setClass(L1, L2, "A", "X")'),
       setBZ: findLine('main.cpp', 'setClass(L1, L2, "B", "Z")'),
       setDZ: findLine('main.cpp', 'setClass(L1, L2, "D", "Z")'),
+      cout1n: findLine('main.cpp', 'Relasi 1-to-N aktif'),
       delZ: findLine('main.cpp', 'delClass(L1, L2, "Z")'),
+      coutDelZ: findLine('main.cpp', 'Kelas Z dihapus aman'),
       addAX: findLine('main.cpp', 'addCourse(M1, L2Course, "A", "X")'),
       addAY: findLine('main.cpp', 'addCourse(M1, L2Course, "A", "Y")'),
       addCY: findLine('main.cpp', 'addCourse(M1, L2Course, "C", "Y")'),
@@ -218,6 +240,7 @@ window.MLLSim = (function () {
       delAY: findLine('main.cpp', 'delCourseStudent(M1, "A", "Y")'),
       delStuD: findLine('main.cpp', 'delStudent(M1, "D")'),
       delGlobalX: findLine('main.cpp', 'delCourseGlobal(M1, L2Course, "X")'),
+      coutDone: findLine('main.cpp', 'Semua operasi MLL selesai'),
       ret0: findLine('main.cpp', 'return 0;')
     }
   };
@@ -323,88 +346,145 @@ window.MLLSim = (function () {
       bubble: null
     };
 
-    pushStep({
-      ...SEC_1N,
-      file: 'main.cpp',
-      line: L.main.setAX,
-      callStack: 'main() → setClass(L1, L2, "A", "X")',
-      subtitle: 'Kita mulai dari Relasi 1-to-N! Di atas ada List Mahasiswa L1 (A, B, C, D) dan di bawah ada List Kelas L2 (X, Y, Z). Belum ada satu pun yang terhubung.',
-      scene: s1n,
-      hudCard: { title: 'Mode Relasi', value: '1-to-N', detail: '4 Mahasiswa • 3 Kelas', tone: 'indigo' }
-    });
+    function reset1nStates() {
+      s1n.students.forEach((s) => (s.state = 'normal'));
+      s1n.classes.forEach((c) => (c.state = 'normal'));
+      s1n.ptrP = null;
+      s1n.ptrQ = null;
+      s1n.bubble = null;
+    }
 
-    s1n.ptrP = 'A';
-    s1n.ptrQ = 'X';
-    s1n.students[0].state = 'active';
-    s1n.classes[0].state = 'active';
-    s1n.bubble = { x: 240, y: 182, text: 'P ketemu (A) & Q ketemu (X)!', tone: 'info' };
-    pushStep({
-      ...SEC_1N,
-      file: 'mll.cpp',
-      line: L.cpp.setFindQ,
-      callStack: 'setClass → P = A, Q = X',
-      subtitle: 'Pointer P menemukan Mahasiswa A di L1, dan pointer Q menemukan Kelas X di L2. Keduanya tidak nullptr!',
-      scene: s1n
-    });
+    function runSetClass(mainLine, stuId, clsId, bubbleX, introSub, finalSub) {
+      reset1nStates();
+      const stu = s1n.students.find((s) => s.id === stuId);
+      const cls = s1n.classes.find((c) => c.id === clsId);
 
-    s1n.students[0].nextClass = 'X';
-    s1n.students[0].state = 'found';
-    s1n.classes[0].state = 'found';
-    s1n.bubble = { x: 240, y: 182, text: 'A->nextClass = X tersambung!', tone: 'success' };
-    pushStep({
-      ...SEC_1N,
-      file: 'mll.cpp',
-      line: L.cpp.setLink,
-      callStack: 'P->nextClass = Q (A → X)',
-      subtitle: 'Eksekusi P->nextClass = Q! Panah biru dari kotak A langsung menembak turun menunjuk Kelas X!',
-      scene: s1n
-    });
+      pushStep({
+        ...SEC_1N,
+        file: 'main.cpp',
+        line: mainLine,
+        callStack: `main() → setClass(L1, L2, "${stuId}", "${clsId}")`,
+        subtitle: introSub || `Panggil setClass(L1, L2, "${stuId}", "${clsId}") dari main.cpp untuk menghubungkan Mahasiswa ${stuId} ke Kelas ${clsId}.`,
+        scene: s1n,
+        hudCard: { title: 'Mode Relasi', value: '1-to-N', detail: '4 Mahasiswa • 3 Kelas', tone: 'indigo' },
+        duration: 1100
+      });
 
-    // B -> Z
-    s1n.students.forEach((s) => (s.state = 'normal'));
-    s1n.classes.forEach((c) => (c.state = 'normal'));
-    s1n.ptrP = 'B';
-    s1n.ptrQ = 'Z';
-    s1n.students[1].nextClass = 'Z';
-    s1n.students[1].state = 'found';
-    s1n.classes[2].state = 'found';
-    s1n.bubble = { x: 430, y: 182, text: 'B->nextClass = Z tersambung!', tone: 'success' };
-    pushStep({
-      ...SEC_1N,
-      file: 'main.cpp',
-      line: L.main.setBZ,
-      callStack: 'setClass(L1, L2, "B", "Z") → B → Z',
-      subtitle: 'Berikutnya setClass("B", "Z"): Mahasiswa B dihubungkan ke Kelas Z. Lihat panah biru miring dari B ke Z!',
-      scene: s1n
-    });
+      pushStep({
+        ...SEC_1N,
+        file: 'mll.cpp',
+        line: L.cpp.setSig,
+        callStack: `setClass(L1, L2, id="${stuId}", cls="${clsId}")`,
+        subtitle: `Masuk ke prosedur setClass di mll.cpp dengan parameter id="${stuId}" dan cls="${clsId}".`,
+        scene: s1n,
+        duration: 900
+      });
 
-    // D -> Z
-    s1n.students.forEach((s) => (s.state = 'normal'));
-    s1n.classes.forEach((c) => (c.state = 'normal'));
-    s1n.ptrP = 'D';
-    s1n.ptrQ = 'Z';
-    s1n.students[3].nextClass = 'Z';
-    s1n.students[3].state = 'found';
-    s1n.classes[2].state = 'found';
-    s1n.bubble = { x: 560, y: 182, text: 'D->nextClass = Z (1 kelas banyak mhs!)', tone: 'success' };
+      s1n.ptrP = stuId;
+      stu.state = 'active';
+      s1n.bubble = { x: bubbleX, y: 182, text: `P ketemu Mahasiswa ${stuId}!`, tone: 'info' };
+      pushStep({
+        ...SEC_1N,
+        file: 'mll.cpp',
+        line: L.cpp.setFindP,
+        callStack: `setClass → P = searchStudent(L1, "${stuId}")`,
+        subtitle: `Baris 1: cari Mahasiswa ${stuId} di List L1. Pointer P menunjuk ke kotak ${stuId}!`,
+        scene: s1n,
+        duration: 1050
+      });
+
+      s1n.ptrQ = clsId;
+      cls.state = 'active';
+      s1n.bubble = { x: bubbleX, y: 182, text: `P=${stuId} & Q=${clsId} ketemu!`, tone: 'info' };
+      pushStep({
+        ...SEC_1N,
+        file: 'mll.cpp',
+        line: L.cpp.setFindQ,
+        callStack: `setClass → Q = searchClass(L2, "${clsId}")`,
+        subtitle: `Baris 2: cari Kelas ${clsId} di List L2. Pointer Q sekarang menunjuk ke Kelas ${clsId}!`,
+        scene: s1n,
+        duration: 1050
+      });
+
+      pushStep({
+        ...SEC_1N,
+        file: 'mll.cpp',
+        line: L.cpp.setIf,
+        callStack: `if (P != nullptr && Q != nullptr) → TRUE`,
+        subtitle: `Cek kondisi if: apakah P (${stuId}) dan Q (${clsId}) keduanya tidak nullptr? Benar! Lanjut ke baris berikutnya.`,
+        scene: s1n,
+        duration: 950
+      });
+
+      stu.nextClass = clsId;
+      stu.state = 'found';
+      cls.state = 'found';
+      s1n.bubble = { x: bubbleX, y: 182, text: `${stuId}->nextClass = ${clsId} tersambung!`, tone: 'success' };
+      pushStep({
+        ...SEC_1N,
+        file: 'mll.cpp',
+        line: L.cpp.setLink,
+        callStack: `P->nextClass = Q (${stuId} → ${clsId})`,
+        subtitle: finalSub || `Eksekusi P->nextClass = Q! Panah biru dari kotak ${stuId} langsung menunjuk ke Kelas ${clsId}!`,
+        scene: s1n,
+        duration: 1200
+      });
+    }
+
+    runSetClass(
+      L.main.setAX, 'A', 'X', 240,
+      'Kita mulai dari Relasi 1-to-N! Di atas ada List Mahasiswa L1 (A, B, C, D) dan di bawah ada List Kelas L2 (X, Y, Z). Panggil setClass("A", "X").',
+      'Eksekusi P->nextClass = Q! Panah biru dari kotak A langsung menembak turun menunjuk Kelas X!'
+    );
+    runSetClass(
+      L.main.setBZ, 'B', 'Z', 430,
+      'Berikutnya di main.cpp, panggil setClass(L1, L2, "B", "Z") untuk menghubungkan Mahasiswa B ke Kelas Z.',
+      'Eksekusi P->nextClass = Q! Lihat panah biru miring dari Mahasiswa B menuju Kelas Z!'
+    );
+    runSetClass(
+      L.main.setDZ, 'D', 'Z', 560,
+      'Sekarang panggil setClass(L1, L2, "D", "Z") — Mahasiswa D juga akan masuk ke Kelas Z!',
+      'Sekarang D juga menunjuk Kelas Z! Persis Slide 14: 1 kelas (Z) bisa ditunjuk banyak mahasiswa (B & D), sementara C masih NIL.'
+    );
+
+    reset1nStates();
     addConsole('c1n', '1-to-N : ', 'A->X, B->Z, C->NIL, D->Z');
     pushStep({
       ...SEC_1N,
       file: 'main.cpp',
-      line: L.main.setDZ,
-      callStack: 'setClass(L1, L2, "D", "Z") → D → Z',
-      subtitle: 'Sekarang D juga masuk Kelas Z! Persis Slide 14: 1 kelas (Z) bisa ditunjuk banyak mahasiswa (B & D), sementara C masih NIL.',
+      line: L.main.cout1n,
+      callStack: 'main() → cout << "Relasi 1-to-N aktif..."',
+      subtitle: 'Kembali ke main.cpp: cetak status relasi 1-to-N ke Output Console!',
       scene: s1n,
       highlightConsoleId: 'c1n',
-      hudCard: { title: 'Kelas Z', value: '2 Mhs', detail: 'Ditunjuk B dan D', tone: 'emerald' }
+      hudCard: { title: 'Kelas Z', value: '2 Mhs', detail: 'Ditunjuk B dan D', tone: 'emerald' },
+      duration: 1100
     });
 
     // ==================== 3. 1-to-N: delClass("Z") ====================
     const SEC_DELC = { sectionId: 'delClass', sectionLabel: '03. [1-to-N] delClass("Z") Anti-Dangling', badge: { icon: '🛡️', label: '1-to-N delClass', tone: 'rose' } };
 
-    s1n.students.forEach((s) => (s.state = 'normal'));
-    s1n.classes.forEach((c) => (c.state = 'normal'));
-    s1n.ptrP = null;
+    reset1nStates();
+    pushStep({
+      ...SEC_DELC,
+      file: 'main.cpp',
+      line: L.main.delZ,
+      callStack: 'main() → delClass(L1, L2, "Z")',
+      subtitle: 'Momen penting UAS! Dari main.cpp kita panggil delClass(L1, L2, "Z") untuk menghapus Kelas Z dengan aman.',
+      scene: s1n,
+      duration: 1100
+    });
+
+    pushStep({
+      ...SEC_DELC,
+      file: 'mll.cpp',
+      line: L.cpp.delCSig,
+      callStack: 'delClass(L1, L2, cls="Z")',
+      subtitle: 'Masuk ke prosedur delClass di mll.cpp. Kita harus memutus semua panah yang menunjuk Z dulu sebelum menghapus Z!',
+      scene: s1n,
+      duration: 950
+    });
+
     s1n.ptrQ = 'Z';
     s1n.classes[2].state = 'targetDelete';
     s1n.bubble = { x: 520, y: 365, text: 'Target hapus: Kelas Z! Jangan langsung delete!', tone: 'danger' };
@@ -412,71 +492,135 @@ window.MLLSim = (function () {
       ...SEC_DELC,
       file: 'mll.cpp',
       line: L.cpp.delCFindQ,
-      callStack: 'delClass(L1, L2, "Z") → Q = Z',
-      subtitle: 'Momen penting UAS! Kita mau menghapus Kelas Z. Q ketemu di Z, tapi B dan D masih menunjuk ke Z — kalau langsung dihapus jadi dangling pointer!',
+      callStack: 'Q = searchClass(L2, "Z")',
+      subtitle: 'Baris 1: cari Kelas Z di L2. Q ketemu menunjuk Z — B dan D masih menunjuk ke Z, jadi jangan langsung dihapus!',
       scene: s1n,
-      hudCard: { title: 'Target Hapus', value: 'Kelas Z', detail: 'Putus relasi dulu!', tone: 'amber' }
+      hudCard: { title: 'Target Hapus', value: 'Kelas Z', detail: 'Putus relasi dulu!', tone: 'amber' },
+      duration: 1200
     });
 
-    // Scan A
+    pushStep({
+      ...SEC_DELC,
+      file: 'mll.cpp',
+      line: L.cpp.delCIfQ,
+      callStack: 'if (Q != nullptr) → TRUE',
+      subtitle: 'Cek if (Q != nullptr): Kelas Z memang ada di L2, jadi kita masuk ke blok pembersihan relasi.',
+      scene: s1n,
+      duration: 900
+    });
+
     s1n.ptrP = 'A';
-    s1n.students[0].state = 'compare';
-    s1n.bubble = { x: 185, y: 175, text: 'A->nextClass (X) != Z → Aman, lanjut!', tone: 'info' };
+    s1n.students[0].state = 'active';
+    s1n.bubble = { x: 185, y: 175, text: 'P mulai dari L1.first (Mahasiswa A)', tone: 'info' };
     pushStep({
       ...SEC_DELC,
       file: 'mll.cpp',
-      line: L.cpp.delCIf,
-      callStack: 'while P != nullptr → cek A',
-      subtitle: 'Mulai sapu L1 dari depan (P = A). Cek A->nextClass: menunjuk X (bukan Z), jadi dibiarkan saja!',
-      scene: s1n
+      line: L.cpp.delCInitP,
+      callStack: 'adrStudent P = L1.first; (P = A)',
+      subtitle: 'Siapkan pointer penyapu P mulai dari elemen pertama L1 (Mahasiswa A).',
+      scene: s1n,
+      duration: 1000
     });
 
-    // Scan B -> unlink!
-    s1n.students[0].state = 'normal';
-    s1n.ptrP = 'B';
-    s1n.students[1].state = 'targetDelete';
-    s1n.students[1].nextClass = null;
-    s1n.bubble = { x: 355, y: 175, text: 'B->nextClass == Z! Putus jadi nullptr!', tone: 'danger' };
-    pushStep({
-      ...SEC_DELC,
-      file: 'mll.cpp',
-      line: L.cpp.delCNull,
-      callStack: 'B->nextClass = nullptr;',
-      subtitle: 'P geser ke B: ketemu B->nextClass == Q (Z)! Langsung kita putus panah B menjadi nullptr!',
-      scene: s1n
-    });
+    const scanOrder = [
+      { idx: 0, id: 'A', bx: 185, match: false, curCls: 'X' },
+      { idx: 1, id: 'B', bx: 355, match: true,  curCls: 'Z' },
+      { idx: 2, id: 'C', bx: 485, match: false, curCls: 'NIL' },
+      { idx: 3, id: 'D', bx: 600, match: true,  curCls: 'Z' }
+    ];
 
-    // Scan C -> NIL, Scan D -> unlink!
-    s1n.students[1].state = 'normal';
-    s1n.ptrP = 'D';
-    s1n.students[3].state = 'targetDelete';
-    s1n.students[3].nextClass = null;
-    s1n.bubble = { x: 600, y: 175, text: 'C sudah NIL. D->nextClass == Z → Putus!', tone: 'danger' };
-    pushStep({
-      ...SEC_DELC,
-      file: 'mll.cpp',
-      line: L.cpp.delCNull,
-      callStack: 'D->nextClass = nullptr;',
-      subtitle: 'P melewati C (sudah NIL), lalu sampai di D: D->nextClass == Z juga kita putus jadi nullptr! Sekarang tidak ada satu pun yang menunjuk Z!',
-      scene: s1n
+    scanOrder.forEach((sc, i) => {
+      const stu = s1n.students[sc.idx];
+      s1n.students.forEach((s) => (s.state = 'normal'));
+      s1n.ptrP = sc.id;
+      stu.state = 'compare';
+      s1n.bubble = { x: sc.bx, y: 175, text: `while: P = ${sc.id} != nullptr`, tone: 'info' };
+      pushStep({
+        ...SEC_DELC,
+        file: 'mll.cpp',
+        line: L.cpp.delCWhile,
+        callStack: `while (P != nullptr) → P = ${sc.id}`,
+        subtitle: `Cek loop while: P saat ini di Mahasiswa ${sc.id} (bukan nullptr), masuk ke dalam loop.`,
+        scene: s1n,
+        duration: 850
+      });
+
+      s1n.bubble = {
+        x: sc.bx, y: 175,
+        text: sc.match ? `${sc.id}->nextClass == Z! (COCOK)` : `${sc.id}->nextClass (${sc.curCls}) != Z → Aman`,
+        tone: sc.match ? 'danger' : 'info'
+      };
+      pushStep({
+        ...SEC_DELC,
+        file: 'mll.cpp',
+        line: L.cpp.delCIf,
+        callStack: `if (${sc.id}->nextClass == Q) → ${sc.match ? 'TRUE' : 'FALSE'}`,
+        subtitle: sc.match
+          ? `Cek if: ${sc.id}->nextClass menunjuk Z (sama dengan Q)! Masuk ke blok if untuk memutus panah.`
+          : `Cek if: ${sc.id}->nextClass adalah ${sc.curCls} (bukan Z), jadi dilewati saja.`,
+        scene: s1n,
+        duration: 950
+      });
+
+      if (sc.match) {
+        stu.state = 'targetDelete';
+        stu.nextClass = null;
+        s1n.bubble = { x: sc.bx, y: 175, text: `${sc.id}->nextClass = nullptr!`, tone: 'danger' };
+        pushStep({
+          ...SEC_DELC,
+          file: 'mll.cpp',
+          line: L.cpp.delCNull,
+          callStack: `${sc.id}->nextClass = nullptr;`,
+          subtitle: `Putus panah relasi! ${sc.id}->nextClass langsung diisi nullptr agar tidak jadi dangling pointer.`,
+          scene: s1n,
+          duration: 1100
+        });
+      }
+
+      const nextStu = scanOrder[i + 1];
+      stu.state = 'normal';
+      s1n.ptrP = nextStu ? nextStu.id : null;
+      if (nextStu) s1n.students[nextStu.idx].state = 'active';
+      s1n.bubble = { x: sc.bx, y: 175, text: nextStu ? `P = P->next (geser ke ${nextStu.id})` : 'P = P->next → nullptr (selesai loop!)', tone: 'info' };
+      pushStep({
+        ...SEC_DELC,
+        file: 'mll.cpp',
+        line: L.cpp.delCNext,
+        callStack: nextStu ? `P = P->next → ${nextStu.id}` : 'P = P->next → nullptr',
+        subtitle: nextStu
+          ? `Geser pointer P ke mahasiswa berikutnya: ${nextStu.id}.`
+          : `P sekarang menjadi nullptr — seluruh L1 sudah disapu bersih dan loop while selesai!`,
+        scene: s1n,
+        duration: 850
+      });
     });
 
     // Delete Z from L2
-    s1n.students[3].state = 'normal';
     s1n.ptrP = null;
     s1n.ptrQ = null;
     s1n.classes = s1n.classes.filter((c) => c.id !== 'Z');
     s1n.bubble = { x: 460, y: 320, text: 'Kelas Z resmi dihapus! 0 Dangling Pointer!', tone: 'success' };
-    addConsole('cdelc', 'delClass : ', 'Z dihapus aman! L2 sisa [X -> Y]');
     pushStep({
       ...SEC_DELC,
       file: 'mll.cpp',
       line: L.cpp.delCDelNode,
-      callStack: 'deleteClassNode(L2, Q) → selesai!',
+      callStack: 'deleteClassNode(L2, Q) → Z dihapus!',
       subtitle: 'Setelah semua panah ke Z aman diputus, barulah node Z dihapus dari L2! L2 sekarang tersisa X → Y → NIL.',
       scene: s1n,
+      hudCard: { title: 'delClass Selesai', value: 'Aman ✓', detail: 'B & D jadi NIL, Z terhapus', tone: 'emerald' },
+      duration: 1250
+    });
+
+    addConsole('cdelc', 'delClass : ', 'Z dihapus aman! L2 sisa [X -> Y]');
+    pushStep({
+      ...SEC_DELC,
+      file: 'main.cpp',
+      line: L.main.coutDelZ,
+      callStack: 'main() → cout << "Kelas Z dihapus aman..."',
+      subtitle: 'Kembali ke main.cpp dan cetak pesan sukses ke Output Console!',
+      scene: s1n,
       highlightConsoleId: 'cdelc',
-      hudCard: { title: 'delClass Selesai', value: 'Aman ✓', detail: 'B & D jadi NIL, Z terhapus', tone: 'emerald' }
+      duration: 1000
     });
 
     // ==================== 4. M-to-N: addCourse (Duplikasi Q -> R) ====================
@@ -501,97 +645,192 @@ window.MLLSim = (function () {
       bubble: null
     };
 
-    pushStep({
-      ...SEC_ADD,
-      file: 'main.cpp',
-      line: L.main.addAX,
-      callStack: 'main() → addCourse(M1, L2Course, "A", "X")',
-      subtitle: 'Masuk Fase 2: Relasi M-to-N (Student–Course)! Setiap mahasiswa punya slot Child List (pink) di tengah, dan di bawah ada Master List L2 (X, Y, Z).',
-      scene: smn,
-      hudCard: { title: 'Mode Relasi', value: 'M-to-N', detail: 'Child List per Mahasiswa', tone: 'indigo' }
-    });
+    function resetMnStates() {
+      smn.students.forEach((s) => {
+        s.state = 'normal';
+        s.courses.forEach((c) => (c.state = 'normal'));
+      });
+      smn.masterCourses.forEach((c) => (c.state = 'normal'));
+      smn.ptrP = null;
+      smn.ptrQ = null;
+      smn.stagingR = null;
+      smn.bubble = null;
+    }
 
-    smn.ptrP = 'A';
-    smn.ptrQ = 'X';
-    smn.students[0].state = 'active';
-    smn.masterCourses[0].state = 'active';
-    smn.stagingR = { id: 'X', x: 185, y: 270, label: 'R (duplikat X)' };
-    smn.bubble = { x: 350, y: 270, text: 'allocate(R) lalu R->courseId = Q->courseId!', tone: 'info' };
-    pushStep({
-      ...SEC_ADD,
-      file: 'mll.cpp',
-      line: L.cpp.addDup,
-      callStack: 'addCourse → allocate(R); R->courseId = "X"',
-      subtitle: 'INGAT ATURAN M-to-N (Slide 25)! Kita TIDAK boleh langsung pakai node Q dari L2 — kita wajib buat node BARU R dan salin info Q ke R!',
-      scene: smn
-    });
+    function runAddCourse(mainLine, stuId, cid, stageX, bubbleX, introSub, finalSub) {
+      resetMnStates();
+      const stu = smn.students.find((s) => s.id === stuId);
+      const crs = smn.masterCourses.find((c) => c.id === cid);
 
-    smn.stagingR = null;
-    smn.students[0].courses.push({ id: 'X', state: 'found' });
-    smn.students[0].state = 'found';
-    smn.bubble = { x: 260, y: 210, text: 'R ("X") masuk ke Child List A->course!', tone: 'success' };
-    pushStep({
-      ...SEC_ADD,
-      file: 'mll.cpp',
-      line: L.cpp.addIns,
-      callStack: 'insertLastCourse(A->course, R)',
-      subtitle: 'Node duplikat R ("X") resmi masuk ke Child List milik Mahasiswa A! Master List L2 tetap utuh tak terganggu.',
-      scene: smn
-    });
+      pushStep({
+        ...SEC_ADD,
+        file: 'main.cpp',
+        line: mainLine,
+        callStack: `main() → addCourse(M1, L2Course, "${stuId}", "${cid}")`,
+        subtitle: introSub || `Di main.cpp, panggil addCourse(M1, L2Course, "${stuId}", "${cid}") untuk mendaftarkan matkul ${cid} ke Mahasiswa ${stuId}.`,
+        scene: smn,
+        hudCard: { title: 'Mode Relasi', value: 'M-to-N', detail: 'Child List per Mahasiswa', tone: 'indigo' },
+        duration: 1050
+      });
 
-    // Tambah A->Y
-    smn.students[0].courses[0].state = 'normal';
-    smn.masterCourses[0].state = 'normal';
-    smn.ptrQ = 'Y';
-    smn.masterCourses[1].state = 'active';
-    smn.students[0].courses.push({ id: 'Y', state: 'found' });
-    smn.bubble = { x: 295, y: 255, text: 'Duplikat Y masuk ke belakang X di A->course!', tone: 'success' };
-    pushStep({
-      ...SEC_ADD,
-      file: 'main.cpp',
-      line: L.main.addAY,
-      callStack: 'addCourse("A", "Y") → A: [X → Y]',
-      subtitle: 'Tambahkan matkul Y ke Mahasiswa A! Child list A memanjang ke bawah: X → Y → NIL.',
-      scene: smn
-    });
+      pushStep({
+        ...SEC_ADD,
+        file: 'mll.cpp',
+        line: L.cpp.addSig,
+        callStack: `addCourse(L1, L2, id="${stuId}", cid="${cid}")`,
+        subtitle: `Masuk ke prosedur addCourse di mll.cpp untuk Mahasiswa ${stuId} dan matkul ${cid}.`,
+        scene: smn,
+        duration: 850
+      });
 
-    // Tambah C->Y, D->X, D->Z (persis Slide 22!)
-    smn.students[0].state = 'normal';
-    smn.students[0].courses.forEach((c) => (c.state = 'normal'));
-    smn.masterCourses.forEach((c) => (c.state = 'normal'));
-    smn.ptrP = 'D';
-    smn.ptrQ = 'Z';
-    smn.students[2].courses.push({ id: 'Y', state: 'found' });
-    smn.students[3].courses.push({ id: 'X', state: 'found' }, { id: 'Z', state: 'found' });
-    smn.bubble = { x: 520, y: 265, text: 'Persis Slide 22: A[X,Y], B[], C[Y], D[X,Z]!', tone: 'success' };
+      smn.ptrP = stuId;
+      stu.state = 'active';
+      smn.bubble = { x: bubbleX, y: 240, text: `P ketemu Mahasiswa ${stuId}!`, tone: 'info' };
+      pushStep({
+        ...SEC_ADD,
+        file: 'mll.cpp',
+        line: L.cpp.addFindP,
+        callStack: `P = searchStudentMN(L1, "${stuId}")`,
+        subtitle: `Baris 1: cari Mahasiswa ${stuId} di L1. Pointer P sekarang menunjuk ${stuId}.`,
+        scene: smn,
+        duration: 950
+      });
+
+      smn.ptrQ = cid;
+      crs.state = 'active';
+      smn.bubble = { x: bubbleX, y: 240, text: `Q ketemu Master Course ${cid} di L2!`, tone: 'info' };
+      pushStep({
+        ...SEC_ADD,
+        file: 'mll.cpp',
+        line: L.cpp.addFindQ,
+        callStack: `Q = searchCourse(L2, "${cid}")`,
+        subtitle: `Baris 2: cari matkul ${cid} di Master List L2. Pointer Q menunjuk ${cid}.`,
+        scene: smn,
+        duration: 950
+      });
+
+      pushStep({
+        ...SEC_ADD,
+        file: 'mll.cpp',
+        line: L.cpp.addIf,
+        callStack: 'if (P != nullptr && Q != nullptr) → TRUE',
+        subtitle: `Cek kondisi if: P (${stuId}) dan Q (${cid}) keduanya ditemukan! Lanjut membuat node duplikat R.`,
+        scene: smn,
+        duration: 850
+      });
+
+      smn.stagingR = { id: '?', x: stageX, y: 270, label: 'R (baru)' };
+      smn.bubble = { x: bubbleX, y: 270, text: 'new ElmCourse → pesan kotak kosong R!', tone: 'info' };
+      pushStep({
+        ...SEC_ADD,
+        file: 'mll.cpp',
+        line: L.cpp.addAlloc,
+        callStack: 'adrCourse R = new ElmCourse;',
+        subtitle: `INGAT ATURAN M-to-N! Kita tidak boleh langsung memakai Q dari L2 — pesan kotak node BARU R di memori!`,
+        scene: smn,
+        duration: 1050
+      });
+
+      smn.stagingR = { id: cid, x: stageX, y: 270, label: `R (duplikat ${cid})` };
+      smn.bubble = { x: bubbleX, y: 270, text: `R->courseId = Q->courseId ("${cid}")!`, tone: 'info' };
+      pushStep({
+        ...SEC_ADD,
+        file: 'mll.cpp',
+        line: L.cpp.addDup,
+        callStack: `R->courseId = "${cid}";`,
+        subtitle: `Salin isi courseId dari Q ("${cid}") ke dalam node baru R!`,
+        scene: smn,
+        duration: 950
+      });
+
+      pushStep({
+        ...SEC_ADD,
+        file: 'mll.cpp',
+        line: L.cpp.addNext,
+        callStack: 'R->next = nullptr;',
+        subtitle: `Atur R->next = nullptr karena R akan menjadi elemen paling belakang di child list ${stuId}.`,
+        scene: smn,
+        duration: 850
+      });
+
+      smn.stagingR = null;
+      stu.courses.push({ id: cid, state: 'found' });
+      stu.state = 'found';
+      smn.bubble = { x: bubbleX, y: 215, text: `R ("${cid}") masuk ke ${stuId}->course!`, tone: 'success' };
+      pushStep({
+        ...SEC_ADD,
+        file: 'mll.cpp',
+        line: L.cpp.addIns,
+        callStack: `insertLastCourse(${stuId}->course, R)`,
+        subtitle: finalSub || `Node duplikat R ("${cid}") resmi masuk ke Child List milik Mahasiswa ${stuId}! Master List L2 tetap utuh.`,
+        scene: smn,
+        duration: 1150
+      });
+    }
+
+    runAddCourse(
+      L.main.addAX, 'A', 'X', 185, 340,
+      'Masuk Fase 2: Relasi M-to-N (Student–Course)! Setiap mahasiswa punya slot Child List (pink), dan di bawah ada Master List L2 (X, Y, Z). Panggil addCourse("A", "X").'
+    );
+    runAddCourse(L.main.addAY, 'A', 'Y', 185, 340);
+    runAddCourse(L.main.addCY, 'C', 'Y', 455, 455);
+    runAddCourse(L.main.addDX, 'D', 'X', 585, 480);
+    runAddCourse(
+      L.main.addDZ, 'D', 'Z', 585, 480,
+      null,
+      'Node R ("Z") masuk ke Child List D! Sekarang kanvas 100% persis Slide 22: A[X,Y], B[], C[Y], D[X,Z]!'
+    );
+
+    resetMnStates();
     addConsole('cmn1', 'M-to-N : ', 'A[X,Y]  B[]  C[Y]  D[X,Z]');
-    pushStep({
-      ...SEC_ADD,
-      file: 'main.cpp',
-      line: L.main.addDZ,
-      callStack: 'addCourse selesai → struktur persis Slide 22!',
-      subtitle: 'Kita isi juga C mengambil Y, serta D mengambil X dan Z! Sekarang kanvas 100% persis gambar Slide 22!',
-      scene: smn,
-      highlightConsoleId: 'cmn1',
-      hudCard: { title: 'Total Relasi', value: '5 Child', detail: 'A(2) B(0) C(1) D(2)', tone: 'emerald' }
-    });
 
     // ==================== 5. delCourseStudent("A", "Y") ====================
     const SEC_DCS = { sectionId: 'delCourseStudent', sectionLabel: '05. [M-to-N] delCourseStudent("A","Y")', badge: { icon: '✂️', label: 'Batal 1 Matkul', tone: 'sky' } };
 
-    smn.students.forEach((s) => { s.state = 'normal'; s.courses.forEach((c) => (c.state = 'normal')); });
-    smn.ptrP = 'A';
-    smn.ptrQ = null;
-    smn.students[0].state = 'active';
-    smn.students[0].courses[1].state = 'targetDelete';
-    smn.bubble = { x: 260, y: 255, text: 'Hapus Y hanya dari child list A! L2 tetap utuh!', tone: 'danger' };
+    pushStep({
+      ...SEC_DCS,
+      file: 'main.cpp',
+      line: L.main.delAY,
+      callStack: 'main() → delCourseStudent(M1, "A", "Y")',
+      subtitle: 'Mahasiswa A batal mengambil matkul Y. Dari main.cpp, panggil delCourseStudent(M1, "A", "Y")!',
+      scene: smn,
+      highlightConsoleId: 'cmn1',
+      hudCard: { title: 'Total Relasi', value: '5 Child', detail: 'A(2) B(0) C(1) D(2)', tone: 'emerald' },
+      duration: 1050
+    });
+
     pushStep({
       ...SEC_DCS,
       file: 'mll.cpp',
       line: L.cpp.delCSSig,
-      callStack: 'delCourseStudent(M1, "A", "Y")',
-      subtitle: 'Mahasiswa A batal mengambil matkul Y. Kita cari P = A, lalu hapus node Y HANYA di dalam P->course (Master L2 & matkul Y milik C tidak tersentuh!).',
-      scene: smn
+      callStack: 'delCourseStudent(L1, id="A", cid="Y")',
+      subtitle: 'Masuk ke prosedur delCourseStudent di mll.cpp. Kita hanya akan menghapus Y milik A (C dan Master L2 tetap aman).',
+      scene: smn,
+      duration: 900
+    });
+
+    smn.ptrP = 'A';
+    smn.students[0].state = 'active';
+    smn.students[0].courses[1].state = 'targetDelete';
+    smn.bubble = { x: 260, y: 255, text: 'P ketemu Mahasiswa A! Target: child Y.', tone: 'danger' };
+    pushStep({
+      ...SEC_DCS,
+      file: 'mll.cpp',
+      line: L.cpp.delCSFindP,
+      callStack: 'P = searchStudentMN(L1, "A")',
+      subtitle: 'Baris 1: cari Mahasiswa A di L1. Pointer P sekarang menunjuk ke Mahasiswa A.',
+      scene: smn,
+      duration: 1000
+    });
+
+    pushStep({
+      ...SEC_DCS,
+      file: 'mll.cpp',
+      line: L.cpp.delCSIf,
+      callStack: 'if (P != nullptr) → TRUE',
+      subtitle: 'Cek if (P != nullptr): Mahasiswa A ditemukan! Lanjut hapus node Y dari child list A.',
+      scene: smn,
+      duration: 850
     });
 
     smn.students[0].courses = smn.students[0].courses.filter((c) => c.id !== 'Y');
@@ -603,38 +842,71 @@ window.MLLSim = (function () {
       file: 'mll.cpp',
       line: L.cpp.delCSBody,
       callStack: 'deleteCourseNode(A->course, "Y")',
-      subtitle: 'Beres! Node Y di bawah A lenyap, sedangkan Y di bawah C dan Y di Master List L2 tetap utuh.',
+      subtitle: 'Eksekusi deleteCourseNode(P->course, "Y")! Node Y di bawah A lenyap, sedangkan Y di C dan Master L2 tetap utuh.',
       scene: smn,
-      highlightConsoleId: 'cmn2'
+      highlightConsoleId: 'cmn2',
+      duration: 1200
     });
 
     // ==================== 6. delStudent("D") Anti Memory Leak ====================
     const SEC_DELS = { sectionId: 'delStudent', sectionLabel: '06. [M-to-N] delStudent("D") Anti Leak', badge: { icon: '🧹', label: 'delStudent', tone: 'amber' } };
 
-    smn.students[0].state = 'normal';
+    resetMnStates();
+    pushStep({
+      ...SEC_DELS,
+      file: 'main.cpp',
+      line: L.main.delStuD,
+      callStack: 'main() → delStudent(M1, "D")',
+      subtitle: 'Mahasiswa D mau dihapus (Slide 27)! Panggil delStudent(M1, "D") dari main.cpp.',
+      scene: smn,
+      duration: 1050
+    });
+
+    pushStep({
+      ...SEC_DELS,
+      file: 'mll.cpp',
+      line: L.cpp.delSSig,
+      callStack: 'delStudent(L1, id="D")',
+      subtitle: 'Masuk ke prosedur delStudent di mll.cpp. Ingat: wajib kosongkan child list dulu supaya tidak memory leak!',
+      scene: smn,
+      duration: 900
+    });
+
     smn.ptrP = 'D';
     smn.students[3].state = 'targetDelete';
     smn.students[3].courses.forEach((c) => (c.state = 'targetDelete'));
-    smn.bubble = { x: 585, y: 268, text: 'WAJIB emptyList(D->course) dulu sebelum delete D!', tone: 'danger' };
+    smn.bubble = { x: 560, y: 268, text: 'P ketemu D (punya 2 child: X & Z)!', tone: 'danger' };
+    pushStep({
+      ...SEC_DELS,
+      file: 'mll.cpp',
+      line: L.cpp.delSFindP,
+      callStack: 'P = searchStudentMN(L1, "D")',
+      subtitle: 'Baris 1: cari Mahasiswa D di L1. Pointer P menunjuk ke D yang masih memiliki 2 child (X dan Z).',
+      scene: smn,
+      hudCard: { title: 'Anti Memory Leak', value: '2 Child', detail: 'Kosongkan X & Z dulu!', tone: 'amber' },
+      duration: 1050
+    });
+
+    pushStep({
+      ...SEC_DELS,
+      file: 'mll.cpp',
+      line: L.cpp.delSIf,
+      callStack: 'if (P != nullptr) → TRUE',
+      subtitle: 'Cek if (P != nullptr): D ditemukan! Lanjut kosongkan seluruh child list-nya.',
+      scene: smn,
+      duration: 850
+    });
+
+    smn.students[3].courses = [];
+    smn.bubble = { x: 585, y: 170, text: 'emptyList(D->course) selesai! Child D kosong!', tone: 'info' };
     pushStep({
       ...SEC_DELS,
       file: 'mll.cpp',
       line: L.cpp.delSEmpty,
-      callStack: 'delStudent(M1, "D") → emptyList(D->course)',
-      subtitle: 'Mahasiswa D mau dihapus (Slide 27)! Langkah pertama yang WAJIB: kosongkan dulu semua child list-nya (X & Z) supaya tidak terjadi memory leak!',
+      callStack: 'emptyList(D->course) → X & Z dibebaskan!',
+      subtitle: 'Eksekusi emptyList(P->course)! Kedua child (X dan Z) dibebaskan dari memori (0 byte bocor).',
       scene: smn,
-      hudCard: { title: 'Anti Memory Leak', value: '2 Child', detail: 'Kosongkan X & Z dulu!', tone: 'amber' }
-    });
-
-    smn.students[3].courses = [];
-    smn.bubble = { x: 615, y: 170, text: 'Child D kosong! Sekarang aman delete parent D!', tone: 'info' };
-    pushStep({
-      ...SEC_DELS,
-      file: 'mll.cpp',
-      line: L.cpp.delSDel,
-      callStack: 'deleteStudentNode(M1, "D")',
-      subtitle: 'Child list milik D sudah bersih (0 byte bocor). Sekarang kita hapus node induk D dari L1 dan set C->next = nullptr!',
-      scene: smn
+      duration: 1150
     });
 
     smn.students = smn.students.filter((s) => s.id !== 'D');
@@ -643,39 +915,110 @@ window.MLLSim = (function () {
     addConsole('cmn3', 'delMhs   : ', 'D & semua child-nya dihapus bersih!');
     pushStep({
       ...SEC_DELS,
-      file: 'main.cpp',
-      line: L.main.delStuD,
-      callStack: 'delStudent("D") selesai!',
-      subtitle: 'Mahasiswa D dan seluruh matkulnya telah dibersihkan sempurna. L1 sekarang berisi A → B → C → NIL.',
+      file: 'mll.cpp',
+      line: L.cpp.delSDel,
+      callStack: 'deleteStudentNode(M1, "D") → selesai!',
+      subtitle: 'Sekarang aman menjalankan deleteStudentNode(L1, "D")! L1 kini tersisa A → B → C → NIL.',
       scene: smn,
-      highlightConsoleId: 'cmn3'
+      highlightConsoleId: 'cmn3',
+      duration: 1200
     });
 
     // ==================== 7. delCourseGlobal("X") ====================
     const SEC_DCG = { sectionId: 'delCourseGlobal', sectionLabel: '07. [M-to-N] delCourseGlobal("X")', badge: { icon: '🔥', label: 'Hapus Matkul Global', tone: 'rose' } };
 
-    smn.ptrP = 'A';
-    smn.ptrQ = 'X';
-    smn.students[0].state = 'active';
-    smn.students[0].courses[0].state = 'targetDelete';
-    smn.masterCourses[0].state = 'targetDelete';
-    smn.bubble = { x: 280, y: 215, text: 'Sapu semua L1: ketemu X di A->course → Hapus!', tone: 'danger' };
+    resetMnStates();
+    pushStep({
+      ...SEC_DCG,
+      file: 'main.cpp',
+      line: L.main.delGlobalX,
+      callStack: 'main() → delCourseGlobal(M1, L2Course, "X")',
+      subtitle: 'Terakhir (Slide 28): Mata kuliah X dihapus dari kurikulum! Panggil delCourseGlobal(M1, L2Course, "X").',
+      scene: smn,
+      duration: 1050
+    });
+
     pushStep({
       ...SEC_DCG,
       file: 'mll.cpp',
-      line: L.cpp.delCGLoopDel,
-      callStack: 'delCourseGlobal("X") → loop P = A..C',
-      subtitle: 'Terakhir (Slide 28): Mata kuliah X dihapus dari kurikulum! Loop menyapu semua mahasiswa (A, B, C) dan menghapus X dari child list A!',
-      scene: smn
+      line: L.cpp.delCGSig,
+      callStack: 'delCourseGlobal(L1, L2, cid="X")',
+      subtitle: 'Masuk ke prosedur delCourseGlobal di mll.cpp. Kita sapu semua mahasiswa di L1 dulu, baru hapus X dari Master L2.',
+      scene: smn,
+      duration: 900
     });
 
-    smn.students[0].courses = [];
-    smn.students[0].state = 'normal';
-    smn.ptrP = null;
+    smn.ptrP = 'A';
+    smn.ptrQ = 'X';
+    smn.students[0].state = 'active';
+    smn.masterCourses[0].state = 'targetDelete';
+    smn.bubble = { x: 280, y: 215, text: 'P mulai dari L1.first (Mahasiswa A)', tone: 'info' };
+    pushStep({
+      ...SEC_DCG,
+      file: 'mll.cpp',
+      line: L.cpp.delCGInitP,
+      callStack: 'adrStudentMN P = L1.first; (P = A)',
+      subtitle: 'Siapkan pointer P di awal daftar mahasiswa (A).',
+      scene: smn,
+      duration: 900
+    });
+
+    const cgOrder = ['A', 'B', 'C'];
+    cgOrder.forEach((stuId, i) => {
+      const stu = smn.students.find((s) => s.id === stuId);
+      smn.students.forEach((s) => (s.state = 'normal'));
+      smn.ptrP = stuId;
+      stu.state = 'active';
+      const hasX = stu.courses.some((c) => c.id === 'X');
+      if (hasX) stu.courses.forEach((c) => { if (c.id === 'X') c.state = 'targetDelete'; });
+
+      pushStep({
+        ...SEC_DCG,
+        file: 'mll.cpp',
+        line: L.cpp.delCGWhile,
+        callStack: `while (P != nullptr) → P = ${stuId}`,
+        subtitle: `Cek loop while: P di Mahasiswa ${stuId} (bukan nullptr), periksa child list-nya.`,
+        scene: smn,
+        duration: 800
+      });
+
+      if (hasX) {
+        stu.courses = stu.courses.filter((c) => c.id !== 'X');
+        smn.bubble = { x: 280, y: 215, text: `Ketemu X di ${stuId}->course → Dihapus!`, tone: 'danger' };
+      } else {
+        smn.bubble = { x: 400, y: 215, text: `${stuId}->course tidak punya X → Aman!`, tone: 'info' };
+      }
+      pushStep({
+        ...SEC_DCG,
+        file: 'mll.cpp',
+        line: L.cpp.delCGLoopDel,
+        callStack: `deleteCourseNode(${stuId}->course, "X")`,
+        subtitle: hasX
+          ? `Hapus salinan X dari child list Mahasiswa ${stuId}!`
+          : `Periksa child list Mahasiswa ${stuId}: tidak ada matkul X, tidak ada yang dihapus.`,
+        scene: smn,
+        duration: 950
+      });
+
+      const nextId = cgOrder[i + 1] || null;
+      stu.state = 'normal';
+      smn.ptrP = nextId;
+      pushStep({
+        ...SEC_DCG,
+        file: 'mll.cpp',
+        line: L.cpp.delCGNext,
+        callStack: nextId ? `P = P->next → ${nextId}` : 'P = P->next → nullptr (loop selesai)',
+        subtitle: nextId
+          ? `Geser pointer P ke mahasiswa berikutnya: ${nextId}.`
+          : `P menjadi nullptr — semua mahasiswa selesai diperiksa!`,
+        scene: smn,
+        duration: 800
+      });
+    });
+
     smn.masterCourses = smn.masterCourses.filter((c) => c.id !== 'X');
     smn.ptrQ = null;
     smn.bubble = { x: 350, y: 315, text: 'X terhapus dari semua mahasiswa & Master L2!', tone: 'success' };
-    addConsole('cmn4', 'delCrsAll: ', 'X dihapus dari L1 & L2! Master sisa [Y -> Z]');
     pushStep({
       ...SEC_DCG,
       file: 'mll.cpp',
@@ -683,8 +1026,20 @@ window.MLLSim = (function () {
       callStack: 'deleteCourseNode(L2, "X") → selesai!',
       subtitle: 'Setelah semua salinan X di mahasiswa bersih, barulah X dihapus dari Master List L2! Master L2 sekarang tersisa Y → Z → NIL.',
       scene: smn,
+      hudCard: { title: 'Demo MLL Selesai!', value: '6/6 ✓', detail: '1-to-N & M-to-N tuntas!', tone: 'emerald' },
+      duration: 1250
+    });
+
+    addConsole('cmn4', 'delCrsAll: ', 'X dihapus dari L1 & L2! Master sisa [Y -> Z]');
+    pushStep({
+      ...SEC_DCG,
+      file: 'main.cpp',
+      line: L.main.coutDone,
+      callStack: 'main() → cout << "Semua operasi MLL selesai..."',
+      subtitle: 'Kembali ke main.cpp dan cetak pesan selesai ke Output Console!',
+      scene: smn,
       highlightConsoleId: 'cmn4',
-      hudCard: { title: 'Demo MLL Selesai!', value: '6/6 ✓', detail: '1-to-N & M-to-N tuntas!', tone: 'emerald' }
+      duration: 1000
     });
 
     pushStep({

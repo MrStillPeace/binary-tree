@@ -142,13 +142,19 @@ window.GraphSim = (function () {
     }
   };
 
-  function findLine(fileId, needle) {
+  function findLine(fileId, needle, startLine) {
     const lines = FILES[fileId].lines;
-    for (let i = 0; i < lines.length; i++) {
+    const from = Math.max(0, (startLine || 1) - 1);
+    for (let i = from; i < lines.length; i++) {
       if (lines[i].includes(needle)) return i + 1;
     }
     throw new Error('Line not found in ' + fileId + ': ' + needle);
   }
+
+  const L_B2_SIG = findLine('graph.cpp', 'void bfs2Status(');
+  const L_B3_SIG = findLine('graph.cpp', 'void bfs3Status(');
+  const L_DFS_SIG = findLine('graph.cpp', 'void dfsStack(');
+  const L_TS_SIG = findLine('graph.cpp', 'void topSortQueue(');
 
   const L = {
     h: {
@@ -158,30 +164,52 @@ window.GraphSim = (function () {
       grp: findLine('graph.h', 'struct Graph {')
     },
     cpp: {
-      b2Sig: findLine('graph.cpp', 'void bfs2Status('),
-      b2PushS: findLine('graph.cpp', 'queue<int> Q; Q.push(s);'),
-      b2Pop: findLine('graph.cpp', 'int u = Q.front(); Q.pop();'),
-      b2Visit: findLine('graph.cpp', 'G.V[u].status = 1; // VISITED'),
-      b2PushV: findLine('graph.cpp', 'if (G.V[v].status == 0) Q.push(v);'),
+      b2Sig: L_B2_SIG,
+      b2Init: findLine('graph.cpp', 'init(G);', L_B2_SIG),
+      b2PushS: findLine('graph.cpp', 'queue<int> Q; Q.push(s);', L_B2_SIG),
+      b2While: findLine('graph.cpp', 'while (!Q.empty())', L_B2_SIG),
+      b2Pop: findLine('graph.cpp', 'int u = Q.front(); Q.pop();', L_B2_SIG),
+      b2IfU: findLine('graph.cpp', 'if (G.V[u].status == 0)', L_B2_SIG),
+      b2Visit: findLine('graph.cpp', 'G.V[u].status = 1; // VISITED', L_B2_SIG),
+      b2Cout: findLine('graph.cpp', 'cout << u << " ";', L_B2_SIG),
+      b2For: findLine('graph.cpp', 'for (int v : neighbor(G, u))', L_B2_SIG),
+      b2PushV: findLine('graph.cpp', 'if (G.V[v].status == 0) Q.push(v);', L_B2_SIG),
 
-      b3Sig: findLine('graph.cpp', 'void bfs3Status('),
-      b3Init: findLine('graph.cpp', 'init(G); G.V[s].status = 1;'),
-      b3Pop: findLine('graph.cpp', 'int u = Q.front(); Q.pop();') + 15,
-      b3Mark1: findLine('graph.cpp', 'G.V[v].status = 1; // Tandai INPROCESS!'),
-      b3Mark2: findLine('graph.cpp', 'G.V[u].status = 2; // PROCESSED'),
+      b3Sig: L_B3_SIG,
+      b3Init: findLine('graph.cpp', 'init(G); G.V[s].status = 1;', L_B3_SIG),
+      b3PushS: findLine('graph.cpp', 'queue<int> Q; Q.push(s);', L_B3_SIG),
+      b3While: findLine('graph.cpp', 'while (!Q.empty())', L_B3_SIG),
+      b3Pop: findLine('graph.cpp', 'int u = Q.front(); Q.pop();', L_B3_SIG),
+      b3For: findLine('graph.cpp', 'for (int v : neighbor(G, u))', L_B3_SIG),
+      b3IfV: findLine('graph.cpp', 'if (G.V[v].status == 0)', L_B3_SIG),
+      b3Mark1: findLine('graph.cpp', 'G.V[v].status = 1; // Tandai INPROCESS!', L_B3_SIG),
+      b3PushV: findLine('graph.cpp', 'Q.push(v);', L_B3_SIG + 3),
+      b3Mark2: findLine('graph.cpp', 'G.V[u].status = 2; // PROCESSED', L_B3_SIG),
+      b3Cout: findLine('graph.cpp', 'cout << u << " ";', L_B3_SIG),
 
-      dfsSig: findLine('graph.cpp', 'void dfsStack('),
-      dfsPushS: findLine('graph.cpp', 'stack<int> S; S.push(s);'),
-      dfsPop: findLine('graph.cpp', 'int u = S.top(); S.pop();'),
-      dfsVisit: findLine('graph.cpp', 'for (int v : neighbor(G, u))') - 2,
-      dfsPushV: findLine('graph.cpp', 'if (G.V[v].status == 0) S.push(v);'),
+      dfsSig: L_DFS_SIG,
+      dfsInit: findLine('graph.cpp', 'init(G);', L_DFS_SIG),
+      dfsPushS: findLine('graph.cpp', 'stack<int> S; S.push(s);', L_DFS_SIG),
+      dfsWhile: findLine('graph.cpp', 'while (!S.empty())', L_DFS_SIG),
+      dfsPop: findLine('graph.cpp', 'int u = S.top(); S.pop();', L_DFS_SIG),
+      dfsIfU: findLine('graph.cpp', 'if (G.V[u].status == 0)', L_DFS_SIG),
+      dfsVisit: findLine('graph.cpp', 'G.V[u].status = 1; // VISITED', L_DFS_SIG),
+      dfsCout: findLine('graph.cpp', 'cout << u << " ";', L_DFS_SIG),
+      dfsFor: findLine('graph.cpp', 'for (int v : neighbor(G, u))', L_DFS_SIG),
+      dfsPushV: findLine('graph.cpp', 'if (G.V[v].status == 0) S.push(v);', L_DFS_SIG),
 
-      tsSig: findLine('graph.cpp', 'void topSortQueue('),
-      tsInitQ: findLine('graph.cpp', 'if (G.V[v].indegree == 0) Q.push(v);'),
-      tsPop: findLine('graph.cpp', 'int v = Q.front(); Q.pop();'),
-      tsTopNum: findLine('graph.cpp', 'G.V[v].topnum = ++counter;'),
-      tsDec: findLine('graph.cpp', 'G.V[w].indegree--;'),
-      tsCheck: findLine('graph.cpp', 'if (counter != G.numV)')
+      tsSig: L_TS_SIG,
+      tsDecl: findLine('graph.cpp', 'queue<int> Q; int counter = 0;', L_TS_SIG),
+      tsInitFor: findLine('graph.cpp', 'for (int v = 1; v <= G.numV; v++)', L_TS_SIG),
+      tsInitQ: findLine('graph.cpp', 'if (G.V[v].indegree == 0) Q.push(v);', L_TS_SIG),
+      tsWhile: findLine('graph.cpp', 'while (!Q.empty())', L_TS_SIG),
+      tsPop: findLine('graph.cpp', 'int v = Q.front(); Q.pop();', L_TS_SIG),
+      tsTopNum: findLine('graph.cpp', 'G.V[v].topnum = ++counter;', L_TS_SIG),
+      tsCout: findLine('graph.cpp', 'cout << "v" << v << " ";', L_TS_SIG),
+      tsForW: findLine('graph.cpp', 'for (int w : neighbor(G, v))', L_TS_SIG),
+      tsDec: findLine('graph.cpp', 'G.V[w].indegree--;', L_TS_SIG),
+      tsPushW: findLine('graph.cpp', 'if (G.V[w].indegree == 0) Q.push(w);', L_TS_SIG),
+      tsCheck: findLine('graph.cpp', 'if (counter != G.numV)', L_TS_SIG)
     },
     main: {
       b2: findLine('main.cpp', 'bfs2Status(G8, 1)'),
@@ -335,17 +363,15 @@ window.GraphSim = (function () {
       };
     }
 
-    const b2Trace = [
-      { line: L.cpp.b2PushS, active: '1', st: {}, edges: [], q: ['1'], vis: [], sub: 'Mulai BFS 2-Status dari simpul 1! Masukkan 1 ke Queue Q. Perhatikan: 1 belum ditandai VISITED sampai nanti di-dequeue!' },
-      { line: L.cpp.b2Visit, active: '1', st: { 1: 2 }, edges: [['1', '2'], ['1', '3']], q: ['2', '3'], vis: ['1'], tok: '1', sub: 'Dequeue 1 → tandai VISITED & cetak 1! Lalu enqueue tetangga yang belum visited: 2 dan 3.' },
-      { line: L.cpp.b2Visit, active: '2', st: { 1: 2, 2: 2 }, edges: [['2', '4'], ['2', '5']], q: ['3', '4', '5'], vis: ['1', '2'], tok: '2', sub: 'Dequeue 2 → VISITED & cetak 2! Tetangga belum visited (4 dan 5) masuk ke belakang Queue.' },
-      { line: L.cpp.b2Visit, active: '3', st: { 1: 2, 2: 2, 3: 2 }, edges: [['3', '6'], ['3', '7']], q: ['4', '5', '6', '7'], vis: ['1', '2', '3'], tok: '3', sub: 'Dequeue 3 → VISITED & cetak 3! Tetangga 6 dan 7 masuk Queue. Sekarang seluruh Level 2 (4,5,6,7) siap antre!' },
-      { line: L.cpp.b2PushV, active: '4', st: { 1: 2, 2: 2, 3: 2, 4: 2 }, edges: [['4', '8']], q: ['5', '6', '7', '8'], vis: ['1', '2', '3', '4'], tok: '4', sub: 'Dequeue 4 → VISITED & cetak 4! Enqueue 8 (ke-1). Karena 8 belum di-dequeue, status 8 masih 0!' },
-      { line: L.cpp.b2PushV, active: '5', st: { 1: 2, 2: 2, 3: 2, 4: 2, 5: 2 }, edges: [['5', '8']], q: ['6', '7', '8', '8'], vis: ['1', '2', '3', '4', '5'], tok: '5', warn: '⚠️ Duplikat 8 mulai muncul!', sub: 'Dequeue 5 → VISITED! Cek tetangga 8: statusnya masih 0, jadi 8 MASUK QUEUE LAGI (2x)! Mulai boros!' },
-      { line: L.cpp.b2PushV, active: '6', st: { 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 }, edges: [['6', '8']], q: ['7', '8', '8', '8'], vis: ['1', '2', '3', '4', '5', '6'], tok: '6', warn: '⚠️ 8 sudah masuk 3 kali!', sub: 'Dequeue 6 → VISITED! Cek 8: masih 0, masuk Queue ke-3 kalinya! (Q = 7 8 8 8)' },
-      { line: L.cpp.b2PushV, active: '7', st: { 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2, 7: 2 }, edges: [['7', '8']], q: ['8', '8', '8', '8'], vis: ['1', '2', '3', '4', '5', '6', '7'], tok: '7', warn: '🚨 Persis Slide 37: Q = [8, 8, 8, 8]!', sub: 'Dequeue 7 → VISITED! Cek 8: masih 0 → masuk Queue ke-4 kalinya! Lihat panel Queue: [8, 8, 8, 8] — persis masalah di Slide 37!' },
-      { line: L.cpp.b2Visit, active: '8', st: { 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2, 7: 2, 8: 2 }, edges: [], q: ['8', '8', '8'], vis: ['1', '2', '3', '4', '5', '6', '7', '8'], tok: '8', warn: '⚠️ Masih ada 3 sisa 8 sia-sia!', sub: 'Dequeue 8 pertama → VISITED & cetak 8! Tapi Queue masih berisi 3 buah "8" lagi yang harus dibuang percuma!' },
-      { line: L.cpp.b2Pop, active: null, st: { 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2, 7: 2, 8: 2 }, edges: [], q: [], vis: ['1', '2', '3', '4', '5', '6', '7', '8'], warn: 'Selesai (3 iterasi terbuang!)', sub: 'Ketiga sisa "8" di-dequeue lalu dilewati karena sudah VISITED. Yuk lihat solusinya di BFS 3-Status!' }
+    const b2Plan = [
+      { u: '1', push: ['2', '3'], edges: [['1', '2'], ['1', '3']], warn: 'Mode: 2-Status (0/1)', note: 'Tetangga 1 yang belum visited (2 & 3) masuk ke belakang Queue.' },
+      { u: '2', push: ['4', '5'], edges: [['2', '4'], ['2', '5']], warn: 'Mode: 2-Status (0/1)', note: 'Tetangga 2 yang belum visited (4 & 5) masuk Queue.' },
+      { u: '3', push: ['6', '7'], edges: [['3', '6'], ['3', '7']], warn: 'Mode: 2-Status (0/1)', note: 'Tetangga 3 (6 & 7) masuk Queue. Seluruh Level 2 siap antre!' },
+      { u: '4', push: ['8'],      edges: [['4', '8']],            warn: 'Mode: 2-Status (0/1)', note: 'Enqueue 8 (ke-1). Karena 8 belum di-dequeue, status 8 masih 0!' },
+      { u: '5', push: ['8'],      edges: [['5', '8']],            warn: '⚠️ Duplikat 8 mulai muncul!', note: 'Cek tetangga 8: statusnya masih 0, jadi 8 MASUK QUEUE LAGI (2x)!' },
+      { u: '6', push: ['8'],      edges: [['6', '8']],            warn: '⚠️ 8 sudah masuk 3 kali!', note: 'Cek 8: masih 0, masuk Queue ke-3 kalinya!' },
+      { u: '7', push: ['8'],      edges: [['7', '8']],            warn: '🚨 Persis Slide 37: Q = [8, 8, 8, 8]!', note: 'Cek 8: masih 0 → masuk Queue ke-4 kalinya! Q = [8, 8, 8, 8]!' },
+      { u: '8', push: [],         edges: [],                      warn: '⚠️ Masih ada 3 sisa 8 sia-sia!', note: 'Semua tetangga 8 sudah visited, tapi masih ada 3 duplikat "8" di Queue!' }
     ];
 
     pushStep({
@@ -353,36 +379,160 @@ window.GraphSim = (function () {
       file: 'main.cpp',
       line: L.main.b2,
       callStack: 'main() → bfs2Status(G8, 1)',
-      subtitle: 'Sekarang kita jalankan BFS versi 2-Status (Slide 35–37) pada Graf 1..8! Perhatikan kotak Queue di kanan!',
-      scene: makeG8Scene({}, null, [], 'queue', [], [], 'Mode: 2-Status (0/1)')
+      subtitle: 'Sekarang kita jalankan BFS versi 2-Status (Slide 35–37) pada Graf 1..8! Kita telusuri baris demi baris!',
+      scene: makeG8Scene({}, null, [], 'queue', [], [], 'Mode: 2-Status (0/1)'),
+      duration: 1100
     });
 
-    b2Trace.forEach((t, idx) => {
-      if (t.tok) addConsole('bfs2', 'BFS-2St : ', t.tok);
+    pushStep({
+      ...SEC_B2,
+      file: 'graph.cpp',
+      line: L.cpp.b2Sig,
+      callStack: 'bfs2Status(G8, s=1)',
+      subtitle: 'Masuk ke fungsi bfs2Status di graph.cpp dengan simpul awal s = 1.',
+      scene: makeG8Scene({}, null, [], 'queue', [], [], 'Mode: 2-Status (0/1)'),
+      duration: 850
+    });
+
+    pushStep({
+      ...SEC_B2,
+      file: 'graph.cpp',
+      line: L.cpp.b2Init,
+      callStack: 'init(G) → semua status = 0',
+      subtitle: 'Baris 1: inisialisasi semua simpul menjadi status 0 (UNVISITED).',
+      scene: makeG8Scene({}, null, [], 'queue', [], [], 'Mode: 2-Status (0/1)'),
+      duration: 850
+    });
+
+    let b2St = {};
+    let b2Q = ['1'];
+    let b2Vis = [];
+    pushStep({
+      ...SEC_B2,
+      file: 'graph.cpp',
+      line: L.cpp.b2PushS,
+      callStack: 'queue<int> Q; Q.push(1);',
+      subtitle: 'Baris 2: buat Queue Q lalu masukkan simpul awal 1. Perhatikan: 1 belum ditandai VISITED sampai nanti di-dequeue!',
+      scene: makeG8Scene(b2St, '1', [], 'queue', b2Q, b2Vis, 'Mode: 2-Status (0/1)'),
+      duration: 1100
+    });
+
+    b2Plan.forEach((step) => {
+      const warnNow = step.warn;
       pushStep({
         ...SEC_B2,
         file: 'graph.cpp',
-        line: t.line,
-        callStack: `bfs2Status → iterasi ${idx + 1}`,
-        subtitle: t.sub,
-        scene: makeG8Scene(t.st, t.active, t.edges, 'queue', t.q, t.vis, t.warn || 'Mode: 2-Status (0/1)'),
-        highlightConsoleId: t.tok ? 'bfs2' : null
+        line: L.cpp.b2While,
+        callStack: `while (!Q.empty()) → Q=[${b2Q.join(',')}]`,
+        subtitle: `Cek while: Queue tidak kosong (depan = ${b2Q[0]}), lanjut masuk ke dalam loop.`,
+        scene: makeG8Scene(b2St, null, [], 'queue', b2Q, b2Vis, warnNow),
+        duration: 750
       });
+
+      b2Q = b2Q.slice(1);
+      pushStep({
+        ...SEC_B2,
+        file: 'graph.cpp',
+        line: L.cpp.b2Pop,
+        callStack: `u = Q.front(); Q.pop(); → u = ${step.u}`,
+        subtitle: `Ambil simpul terdepan Queue: u = ${step.u}, lalu keluarkan dari Q.`,
+        scene: makeG8Scene(b2St, step.u, [], 'queue', b2Q, b2Vis, warnNow),
+        duration: 850
+      });
+
+      pushStep({
+        ...SEC_B2,
+        file: 'graph.cpp',
+        line: L.cpp.b2IfU,
+        callStack: `if (G.V[${step.u}].status == 0) → TRUE`,
+        subtitle: `Cek if: apakah simpul ${step.u} belum dikunjungi (status == 0)? Benar! Masuk blok if.`,
+        scene: makeG8Scene(b2St, step.u, [], 'queue', b2Q, b2Vis, warnNow),
+        duration: 800
+      });
+
+      b2St = { ...b2St, [step.u]: 2 };
+      b2Vis = [...b2Vis, step.u];
+      pushStep({
+        ...SEC_B2,
+        file: 'graph.cpp',
+        line: L.cpp.b2Visit,
+        callStack: `G.V[${step.u}].status = 1 (VISITED)`,
+        subtitle: `Tandai simpul ${step.u} sebagai VISITED (hijau)!`,
+        scene: makeG8Scene(b2St, step.u, [], 'queue', b2Q, b2Vis, warnNow),
+        duration: 850
+      });
+
+      addConsole('bfs2', 'BFS-2St : ', step.u);
+      pushStep({
+        ...SEC_B2,
+        file: 'graph.cpp',
+        line: L.cpp.b2Cout,
+        callStack: `cout << ${step.u} << " ";`,
+        subtitle: `Cetak simpul ${step.u} ke Output Console!`,
+        scene: makeG8Scene(b2St, step.u, [], 'queue', b2Q, b2Vis, warnNow),
+        highlightConsoleId: 'bfs2',
+        duration: 850
+      });
+
+      if (step.push.length > 0) {
+        pushStep({
+          ...SEC_B2,
+          file: 'graph.cpp',
+          line: L.cpp.b2For,
+          callStack: `for (v : neighbor(G, ${step.u})) → [${step.push.join(', ')}]`,
+          subtitle: `Periksa tetangga dari simpul ${step.u} yang terhubung oleh garis aktif.`,
+          scene: makeG8Scene(b2St, step.u, step.edges, 'queue', b2Q, b2Vis, warnNow),
+          duration: 800
+        });
+
+        b2Q = [...b2Q, ...step.push];
+        pushStep({
+          ...SEC_B2,
+          file: 'graph.cpp',
+          line: L.cpp.b2PushV,
+          callStack: `Q.push(${step.push.join(', ')}) → Q=[${b2Q.join(',')}]`,
+          subtitle: step.note,
+          scene: makeG8Scene(b2St, step.u, step.edges, 'queue', b2Q, b2Vis, warnNow),
+          duration: 1100
+        });
+      }
     });
+
+    // Buang 3 duplikat '8' secara baris demi baris!
+    for (let dup = 1; dup <= 3; dup++) {
+      b2Q = b2Q.slice(1);
+      pushStep({
+        ...SEC_B2,
+        file: 'graph.cpp',
+        line: L.cpp.b2Pop,
+        callStack: `Duplikat #${dup}: u = Q.front() → 8`,
+        subtitle: `Dequeue duplikat "8" ke-${dup} dari Queue (sisa Q = [${b2Q.join(',') || 'kosong'}]).`,
+        scene: makeG8Scene(b2St, '8', [], 'queue', b2Q, b2Vis, `⚠️ Buang duplikat 8 (#${dup}/3)`),
+        duration: 750
+      });
+      pushStep({
+        ...SEC_B2,
+        file: 'graph.cpp',
+        line: L.cpp.b2IfU,
+        callStack: 'if (G.V[8].status == 0) → FALSE (skip!)',
+        subtitle: `Cek if: status simpul 8 sudah 1 (VISITED)! Jadi iterasi ini terbuang percuma (dilewati).`,
+        scene: makeG8Scene(b2St, '8', [], 'queue', b2Q, b2Vis, dup === 3 ? 'Selesai (3 iterasi terbuang!)' : `⚠️ Buang duplikat 8 (#${dup}/3)`),
+        duration: 800
+      });
+    }
 
     // ==================== 3. BFS 3-STATUS OPTIMASI (SLIDE 55-56) ====================
     const SEC_B3 = { sectionId: 'bfs3', sectionLabel: '03. BFS 3-Status Optimasi (Bebas Duplikat!)', badge: { icon: '✨', label: 'BFS 3-Status', tone: 'emerald' } };
 
-    const b3Trace = [
-      { line: L.cpp.b3Init, active: '1', st: { 1: 1 }, edges: [], q: ['1'], vis: [], sub: 'Mulai BFS 3-Status (Slide 55)! Kuning = Status 1 (INPROCESS, sudah masuk Queue), Hijau = Status 2 (PROCESSED). Simpul 1 langsung jadi KUNING (1) saat masuk Queue!' },
-      { line: L.cpp.b3Mark2, active: '1', st: { 1: 2, 2: 1, 3: 1 }, edges: [['1', '2'], ['1', '3']], q: ['2', '3'], vis: ['1'], tok: '1', sub: 'Dequeue 1: tetangga 2 & 3 langsung ditandai KUNING (1) SEBELUM masuk Queue, lalu 1 menjadi HIJAU (2 = PROCESSED)!' },
-      { line: L.cpp.b3Mark2, active: '2', st: { 1: 2, 2: 2, 3: 1, 4: 1, 5: 1 }, edges: [['2', '4'], ['2', '5']], q: ['3', '4', '5'], vis: ['1', '2'], tok: '2', sub: 'Dequeue 2: tandai 4 & 5 = KUNING (1) lalu enqueue! Simpul 2 selesai jadi HIJAU (2).' },
-      { line: L.cpp.b3Mark2, active: '3', st: { 1: 2, 2: 2, 3: 2, 4: 1, 5: 1, 6: 1, 7: 1 }, edges: [['3', '6'], ['3', '7']], q: ['4', '5', '6', '7'], vis: ['1', '2', '3'], tok: '3', sub: 'Dequeue 3: tandai 6 & 7 = KUNING (1) lalu enqueue! Simpul 3 jadi HIJAU (2).' },
-      { line: L.cpp.b3Mark1, active: '4', st: { 1: 2, 2: 2, 3: 2, 4: 2, 5: 1, 6: 1, 7: 1, 8: 1 }, edges: [['4', '8']], q: ['5', '6', '7', '8'], vis: ['1', '2', '3', '4'], tok: '4', sub: 'INI DIA KUNCINYA! Saat 4 menemukan 8, simpul 8 LANGSUNG ditandai KUNING (Status 1) lalu masuk Queue! (Q = 5 6 7 8)' },
-      { line: L.cpp.b3Mark2, active: '5', st: { 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 1, 7: 1, 8: 1 }, edges: [['5', '8']], q: ['6', '7', '8'], vis: ['1', '2', '3', '4', '5'], tok: '5', sub: 'Dequeue 5: cek tetangga 8 — eh, 8 sudah KUNING (status != 0)! Jadi 8 TIDAK masuk Queue lagi! Queue tetap bersih: [6, 7, 8]!' },
-      { line: L.cpp.b3Mark2, active: '6', st: { 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2, 7: 1, 8: 1 }, edges: [['6', '8']], q: ['7', '8'], vis: ['1', '2', '3', '4', '5', '6'], tok: '6', sub: 'Dequeue 6: 8 sudah KUNING → skip! Simpul 6 selesai (HIJAU). Queue tinggal [7, 8]!' },
-      { line: L.cpp.b3Mark2, active: '7', st: { 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2, 7: 2, 8: 1 }, edges: [['7', '8']], q: ['8'], vis: ['1', '2', '3', '4', '5', '6', '7'], tok: '7', sub: 'Dequeue 7: 8 sudah KUNING → skip! Simpul 7 selesai (HIJAU). Queue tinggal [8] saja — 0 duplikat!' },
-      { line: L.cpp.b3Mark2, active: '8', st: { 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2, 7: 2, 8: 2 }, edges: [], q: [], vis: ['1', '2', '3', '4', '5', '6', '7', '8'], tok: '8', sub: 'Dequeue 8 → selesai (HIJAU) & Queue langsung KOSONG! Hemat 3 iterasi sia-sia persis Slide 57!' }
+    const b3Plan = [
+      { u: '1', push: ['2', '3'], edges: [['1', '2'], ['1', '3']], note: 'Tetangga 2 & 3 langsung ditandai KUNING (1) SEBELUM masuk Queue!' },
+      { u: '2', push: ['4', '5'], edges: [['2', '4'], ['2', '5']], note: 'Tetangga 4 & 5 ditandai KUNING (1) lalu masuk Queue!' },
+      { u: '3', push: ['6', '7'], edges: [['3', '6'], ['3', '7']], note: 'Tetangga 6 & 7 ditandai KUNING (1) lalu masuk Queue!' },
+      { u: '4', push: ['8'],      edges: [['4', '8']],            note: 'INI KUNCINYA! Saat 4 menemukan 8, simpul 8 LANGSUNG ditandai KUNING (Status 1) lalu masuk Queue!' },
+      { u: '5', push: [],         edges: [['5', '8']],            note: 'Cek tetangga 8: sudah KUNING (status != 0) → SKIP! Tidak masuk Queue lagi!' },
+      { u: '6', push: [],         edges: [['6', '8']],            note: 'Cek tetangga 8: sudah KUNING → SKIP! Queue tetap bersih tanpa duplikat!' },
+      { u: '7', push: [],         edges: [['7', '8']],            note: 'Cek tetangga 8: sudah KUNING → SKIP! Queue tinggal [8] saja!' },
+      { u: '8', push: [],         edges: [],                      note: 'Semua tetangga 8 sudah selesai → Queue langsung KOSONG! Hemat 3 iterasi!' }
     ];
 
     pushStep({
@@ -390,36 +540,152 @@ window.GraphSim = (function () {
       file: 'main.cpp',
       line: L.main.b3,
       callStack: 'main() → bfs3Status(G8, 1)',
-      subtitle: 'Sekarang bandingkan dengan BFS 3-Status (Supplementary Slide 51–57)! Abu = 0, Kuning = 1 (di Queue), Hijau = 2 (Selesai)!',
-      scene: makeG8Scene({}, null, [], 'queue', [], [], '')
+      subtitle: 'Sekarang bandingkan dengan BFS 3-Status (Slide 51–57)! Abu = 0, Kuning = 1 (INPROCESS di Queue), Hijau = 2 (PROCESSED)!',
+      scene: makeG8Scene({}, null, [], 'queue', [], [], ''),
+      duration: 1100
     });
 
-    b3Trace.forEach((t, idx) => {
-      if (t.tok) addConsole('bfs3', 'BFS-3St : ', t.tok);
+    pushStep({
+      ...SEC_B3,
+      file: 'graph.cpp',
+      line: L.cpp.b3Sig,
+      callStack: 'bfs3Status(G8, s=1)',
+      subtitle: 'Masuk ke bfs3Status di graph.cpp — lihat bedanya baris demi baris!',
+      scene: makeG8Scene({}, null, [], 'queue', [], [], ''),
+      duration: 850
+    });
+
+    let b3St = { 1: 1 };
+    let b3Q = [];
+    let b3Vis = [];
+    pushStep({
+      ...SEC_B3,
+      file: 'graph.cpp',
+      line: L.cpp.b3Init,
+      callStack: 'init(G); G.V[1].status = 1 (INPROCESS)',
+      subtitle: 'Baris 1: inisialisasi graf lalu LANGSUNG tandai simpul awal 1 menjadi KUNING (status = 1 / INPROCESS)!',
+      scene: makeG8Scene(b3St, '1', [], 'queue', b3Q, b3Vis, ''),
+      duration: 1000
+    });
+
+    b3Q = ['1'];
+    pushStep({
+      ...SEC_B3,
+      file: 'graph.cpp',
+      line: L.cpp.b3PushS,
+      callStack: 'queue<int> Q; Q.push(1);',
+      subtitle: 'Baris 2: masukkan simpul 1 ke dalam Queue Q.',
+      scene: makeG8Scene(b3St, '1', [], 'queue', b3Q, b3Vis, ''),
+      duration: 900
+    });
+
+    b3Plan.forEach((step) => {
       pushStep({
         ...SEC_B3,
         file: 'graph.cpp',
-        line: t.line,
-        callStack: `bfs3Status → iterasi ${idx + 1}`,
-        subtitle: t.sub,
-        scene: makeG8Scene(t.st, t.active, t.edges, 'queue', t.q, t.vis, ''),
-        highlightConsoleId: t.tok ? 'bfs3' : null
+        line: L.cpp.b3While,
+        callStack: `while (!Q.empty()) → Q=[${b3Q.join(',')}]`,
+        subtitle: `Cek while: Queue tidak kosong (depan = ${b3Q[0]}), masuk loop.`,
+        scene: makeG8Scene(b3St, null, [], 'queue', b3Q, b3Vis, ''),
+        duration: 700
+      });
+
+      b3Q = b3Q.slice(1);
+      pushStep({
+        ...SEC_B3,
+        file: 'graph.cpp',
+        line: L.cpp.b3Pop,
+        callStack: `u = Q.front(); Q.pop(); → u = ${step.u}`,
+        subtitle: `Dequeue simpul u = ${step.u} dari depan Queue.`,
+        scene: makeG8Scene(b3St, step.u, [], 'queue', b3Q, b3Vis, ''),
+        duration: 800
+      });
+
+      if (step.edges.length > 0) {
+        pushStep({
+          ...SEC_B3,
+          file: 'graph.cpp',
+          line: L.cpp.b3For,
+          callStack: `for (v : neighbor(G, ${step.u}))`,
+          subtitle: `Periksa setiap tetangga dari simpul ${step.u}.`,
+          scene: makeG8Scene(b3St, step.u, step.edges, 'queue', b3Q, b3Vis, ''),
+          duration: 750
+        });
+
+        pushStep({
+          ...SEC_B3,
+          file: 'graph.cpp',
+          line: L.cpp.b3IfV,
+          callStack: step.push.length ? `if (status == 0) → TRUE (${step.push.join(',')})` : `if (status == 0) → FALSE (sudah kuning/hijau!)`,
+          subtitle: step.push.length
+            ? `Cek if: tetangga ${step.push.join(' & ')} masih berstatus 0 (belum masuk Queue)!`
+            : step.note,
+          scene: makeG8Scene(b3St, step.u, step.edges, 'queue', b3Q, b3Vis, ''),
+          duration: 900
+        });
+
+        if (step.push.length > 0) {
+          step.push.forEach((v) => { b3St = { ...b3St, [v]: 1 }; });
+          pushStep({
+            ...SEC_B3,
+            file: 'graph.cpp',
+            line: L.cpp.b3Mark1,
+            callStack: `G.V[${step.push.join(',')}].status = 1 (KUNING)`,
+            subtitle: step.note,
+            scene: makeG8Scene(b3St, step.u, step.edges, 'queue', b3Q, b3Vis, ''),
+            duration: 950
+          });
+
+          b3Q = [...b3Q, ...step.push];
+          pushStep({
+            ...SEC_B3,
+            file: 'graph.cpp',
+            line: L.cpp.b3PushV,
+            callStack: `Q.push(${step.push.join(',')}) → Q=[${b3Q.join(',')}]`,
+            subtitle: `Masukkan ${step.push.join(' & ')} ke belakang Queue Q.`,
+            scene: makeG8Scene(b3St, step.u, step.edges, 'queue', b3Q, b3Vis, ''),
+            duration: 850
+          });
+        }
+      }
+
+      b3St = { ...b3St, [step.u]: 2 };
+      b3Vis = [...b3Vis, step.u];
+      pushStep({
+        ...SEC_B3,
+        file: 'graph.cpp',
+        line: L.cpp.b3Mark2,
+        callStack: `G.V[${step.u}].status = 2 (PROCESSED)`,
+        subtitle: `Semua tetangga ${step.u} beres dicek! Tandai simpul ${step.u} menjadi HIJAU (status = 2 / PROCESSED).`,
+        scene: makeG8Scene(b3St, step.u, [], 'queue', b3Q, b3Vis, ''),
+        duration: 850
+      });
+
+      addConsole('bfs3', 'BFS-3St : ', step.u);
+      pushStep({
+        ...SEC_B3,
+        file: 'graph.cpp',
+        line: L.cpp.b3Cout,
+        callStack: `cout << ${step.u} << " ";`,
+        subtitle: `Cetak simpul ${step.u} ke Output Console!`,
+        scene: makeG8Scene(b3St, step.u, [], 'queue', b3Q, b3Vis, ''),
+        highlightConsoleId: 'bfs3',
+        duration: 850
       });
     });
 
     // ==================== 4. DFS DENGAN STACK (GRAF 1-8, SLIDE 44) ====================
     const SEC_DFS = { sectionId: 'dfs', sectionLabel: '04. DFS dengan Stack (Slide 44)', badge: { icon: '🤿', label: 'DFS Stack', tone: 'violet' } };
 
-    const dfsTrace = [
-      { line: L.cpp.dfsPushS, active: '1', st: {}, edges: [], s: ['1'], vis: [], sub: 'Mulai DFS (Slide 42–44)! Kodenya persis BFS, bedanya wadahnya sekarang STACK (LIFO: yang masuk terakhir keluar paling dulu di sisi kanan)!' },
-      { line: L.cpp.dfsPushV, active: '1', st: { 1: 2 }, edges: [['1', '2'], ['1', '3']], s: ['3', '2'], vis: ['1'], tok: '1', sub: 'Pop 1 → VISITED & cetak 1! Push tetangga 3 lalu 2 → TOP Stack sekarang adalah 2.' },
-      { line: L.cpp.dfsPushV, active: '2', st: { 1: 2, 2: 2 }, edges: [['2', '4'], ['2', '5']], s: ['3', '5', '4'], vis: ['1', '2'], tok: '2', sub: 'Pop 2 (TOP!) → VISITED! Push tetangga 5 lalu 4 → DFS langsung menyelam dalam ke 4 (3 masih menunggu di dasar stack!).' },
-      { line: L.cpp.dfsPushV, active: '4', st: { 1: 2, 2: 2, 4: 2 }, edges: [['4', '8']], s: ['3', '5', '8'], vis: ['1', '2', '4'], tok: '4', sub: 'Pop 4 → VISITED! Push tetangga 8 → DFS menukik tajam langsung ke simpul terdalam 8!' },
-      { line: L.cpp.dfsPushV, active: '8', st: { 1: 2, 2: 2, 4: 2, 8: 2 }, edges: [['8', '5'], ['8', '6'], ['8', '7']], s: ['3', '5', '7', '6', '5'], vis: ['1', '2', '4', '8'], tok: '8', sub: 'Pop 8 → VISITED! Push tetangga belum visited: 7, 6, 5! Sekarang 5 di puncak Stack (S = 3 5 7 6 5).' },
-      { line: L.cpp.dfsVisit, active: '5', st: { 1: 2, 2: 2, 4: 2, 8: 2, 5: 2 }, edges: [['8', '5']], s: ['3', '5', '7', '6'], vis: ['1', '2', '4', '8', '5'], tok: '5', sub: 'Pop 5 → VISITED & cetak 5! Semua tetangga 5 (2 dan 8) sudah visited, tidak ada yang di-push.' },
-      { line: L.cpp.dfsPushV, active: '6', st: { 1: 2, 2: 2, 4: 2, 8: 2, 5: 2, 6: 2 }, edges: [['6', '3']], s: ['3', '5', '7', '3'], vis: ['1', '2', '4', '8', '5', '6'], tok: '6', sub: 'Pop 6 → VISITED & cetak 6! Tetangga 3 belum visited → push 3 ke puncak Stack!' },
-      { line: L.cpp.dfsPushV, active: '3', st: { 1: 2, 2: 2, 4: 2, 8: 2, 5: 2, 6: 2, 3: 2 }, edges: [['3', '7']], s: ['3', '5', '7', '7'], vis: ['1', '2', '4', '8', '5', '6', '3'], tok: '3', sub: 'Pop 3 → VISITED & cetak 3! Tetangga 7 belum visited → push 7 ke puncak Stack!' },
-      { line: L.cpp.dfsVisit, active: '7', st: { 1: 2, 2: 2, 4: 2, 8: 2, 5: 2, 6: 2, 3: 2, 7: 2 }, edges: [['3', '7']], s: [], vis: ['1', '2', '4', '8', '5', '6', '3', '7'], tok: '7', sub: 'Pop 7 → VISITED & cetak 7! Sisa [3, 5, 7] di Stack sudah visited semua → dilewati hingga kosong! Hasil persis Slide 44: 1 2 4 8 5 6 3 7!' }
+    const dfsPlan = [
+      { u: '1', push: ['3', '2'], edges: [['1', '2'], ['1', '3']], note: 'Push tetangga 3 lalu 2 → TOP Stack sekarang adalah 2.' },
+      { u: '2', push: ['5', '4'], edges: [['2', '4'], ['2', '5']], note: 'Push tetangga 5 lalu 4 → DFS langsung menyelam dalam ke 4!' },
+      { u: '4', push: ['8'],      edges: [['4', '8']],            note: 'Push tetangga 8 → DFS menukik tajam langsung ke simpul terdalam 8!' },
+      { u: '8', push: ['7', '6', '5'], edges: [['8', '5'], ['8', '6'], ['8', '7']], note: 'Push tetangga belum visited: 7, 6, 5! Sekarang 5 di puncak Stack.' },
+      { u: '5', push: [],         edges: [['8', '5']],            note: 'Semua tetangga 5 (2 dan 8) sudah visited, tidak ada yang di-push.' },
+      { u: '6', push: ['3'],      edges: [['6', '3']],            note: 'Tetangga 3 belum visited → push 3 ke puncak Stack!' },
+      { u: '3', push: ['7'],      edges: [['3', '7']],            note: 'Tetangga 7 belum visited → push 7 ke puncak Stack!' },
+      { u: '7', push: [],         edges: [['3', '7']],            note: 'Semua tetangga 7 sudah visited. Sisa [3, 5, 7] di Stack akan dilewati!' }
     ];
 
     pushStep({
@@ -427,22 +693,147 @@ window.GraphSim = (function () {
       file: 'main.cpp',
       line: L.main.dfs,
       callStack: 'main() → dfsStack(G8, 1)',
-      subtitle: 'Sekarang jalankan DFS dengan Stack pada graf yang sama! Bandingkan urutannya dengan BFS tadi!',
-      scene: makeG8Scene({}, null, [], 'stack', [], [])
+      subtitle: 'Sekarang jalankan DFS dengan Stack pada graf yang sama! Bedanya wadahnya sekarang STACK (LIFO — keluar dari kanan)!',
+      scene: makeG8Scene({}, null, [], 'stack', [], []),
+      duration: 1100
     });
 
-    dfsTrace.forEach((t, idx) => {
-      if (t.tok) addConsole('dfs', 'DFS-Stk : ', t.tok);
+    pushStep({
+      ...SEC_DFS,
+      file: 'graph.cpp',
+      line: L.cpp.dfsSig,
+      callStack: 'dfsStack(G8, s=1)',
+      subtitle: 'Masuk ke fungsi dfsStack di graph.cpp dengan simpul awal s = 1.',
+      scene: makeG8Scene({}, null, [], 'stack', [], []),
+      duration: 850
+    });
+
+    pushStep({
+      ...SEC_DFS,
+      file: 'graph.cpp',
+      line: L.cpp.dfsInit,
+      callStack: 'init(G) → semua status = 0',
+      subtitle: 'Baris 1: reset semua status simpul menjadi 0 (UNVISITED).',
+      scene: makeG8Scene({}, null, [], 'stack', [], []),
+      duration: 850
+    });
+
+    let dfsSt = {};
+    let dfsS = ['1'];
+    let dfsVis = [];
+    pushStep({
+      ...SEC_DFS,
+      file: 'graph.cpp',
+      line: L.cpp.dfsPushS,
+      callStack: 'stack<int> S; S.push(1);',
+      subtitle: 'Baris 2: buat Stack S lalu push simpul awal 1 ke puncak Stack.',
+      scene: makeG8Scene(dfsSt, '1', [], 'stack', dfsS, dfsVis),
+      duration: 950
+    });
+
+    dfsPlan.forEach((step) => {
       pushStep({
         ...SEC_DFS,
         file: 'graph.cpp',
-        line: t.line,
-        callStack: `dfsStack → langkah ${idx + 1}`,
-        subtitle: t.sub,
-        scene: makeG8Scene(t.st, t.active, t.edges, 'stack', t.s, t.vis),
-        highlightConsoleId: t.tok ? 'dfs' : null
+        line: L.cpp.dfsWhile,
+        callStack: `while (!S.empty()) → TOP = ${dfsS[dfsS.length - 1]}`,
+        subtitle: `Cek while: Stack tidak kosong (puncak TOP = ${dfsS[dfsS.length - 1]}), lanjut masuk loop.`,
+        scene: makeG8Scene(dfsSt, null, [], 'stack', dfsS, dfsVis),
+        duration: 700
       });
+
+      dfsS = dfsS.slice(0, -1);
+      pushStep({
+        ...SEC_DFS,
+        file: 'graph.cpp',
+        line: L.cpp.dfsPop,
+        callStack: `u = S.top(); S.pop(); → u = ${step.u}`,
+        subtitle: `Pop simpul puncak Stack (LIFO): u = ${step.u}.`,
+        scene: makeG8Scene(dfsSt, step.u, [], 'stack', dfsS, dfsVis),
+        duration: 800
+      });
+
+      pushStep({
+        ...SEC_DFS,
+        file: 'graph.cpp',
+        line: L.cpp.dfsIfU,
+        callStack: `if (G.V[${step.u}].status == 0) → TRUE`,
+        subtitle: `Cek if: simpul ${step.u} belum dikunjungi (status == 0) → masuk blok if!`,
+        scene: makeG8Scene(dfsSt, step.u, [], 'stack', dfsS, dfsVis),
+        duration: 750
+      });
+
+      dfsSt = { ...dfsSt, [step.u]: 2 };
+      dfsVis = [...dfsVis, step.u];
+      pushStep({
+        ...SEC_DFS,
+        file: 'graph.cpp',
+        line: L.cpp.dfsVisit,
+        callStack: `G.V[${step.u}].status = 1 (VISITED)`,
+        subtitle: `Tandai simpul ${step.u} menjadi VISITED (hijau)!`,
+        scene: makeG8Scene(dfsSt, step.u, [], 'stack', dfsS, dfsVis),
+        duration: 800
+      });
+
+      addConsole('dfs', 'DFS-Stk : ', step.u);
+      pushStep({
+        ...SEC_DFS,
+        file: 'graph.cpp',
+        line: L.cpp.dfsCout,
+        callStack: `cout << ${step.u} << " ";`,
+        subtitle: `Cetak simpul ${step.u} ke Output Console!`,
+        scene: makeG8Scene(dfsSt, step.u, [], 'stack', dfsS, dfsVis),
+        highlightConsoleId: 'dfs',
+        duration: 800
+      });
+
+      if (step.push.length > 0) {
+        pushStep({
+          ...SEC_DFS,
+          file: 'graph.cpp',
+          line: L.cpp.dfsFor,
+          callStack: `for (v : neighbor(G, ${step.u}))`,
+          subtitle: `Periksa tetangga simpul ${step.u} yang belum visited.`,
+          scene: makeG8Scene(dfsSt, step.u, step.edges, 'stack', dfsS, dfsVis),
+          duration: 750
+        });
+
+        dfsS = [...dfsS, ...step.push];
+        pushStep({
+          ...SEC_DFS,
+          file: 'graph.cpp',
+          line: L.cpp.dfsPushV,
+          callStack: `S.push(${step.push.join(', ')}) → TOP = ${dfsS[dfsS.length - 1]}`,
+          subtitle: step.note,
+          scene: makeG8Scene(dfsSt, step.u, step.edges, 'stack', dfsS, dfsVis),
+          duration: 1000
+        });
+      }
     });
+
+    // Sisa Stack yang sudah visited di-pop & dilewati
+    while (dfsS.length > 0) {
+      const skipped = dfsS[dfsS.length - 1];
+      dfsS = dfsS.slice(0, -1);
+      pushStep({
+        ...SEC_DFS,
+        file: 'graph.cpp',
+        line: L.cpp.dfsPop,
+        callStack: `Pop sisa Stack: u = ${skipped}`,
+        subtitle: `Pop sisa simpul ${skipped} dari Stack (sisa Stack = [${dfsS.join(',') || 'kosong'}]).`,
+        scene: makeG8Scene(dfsSt, skipped, [], 'stack', dfsS, dfsVis),
+        duration: 650
+      });
+      pushStep({
+        ...SEC_DFS,
+        file: 'graph.cpp',
+        line: L.cpp.dfsIfU,
+        callStack: `if (G.V[${skipped}].status == 0) → FALSE (skip!)`,
+        subtitle: `Simpul ${skipped} sudah VISITED → dilewati!`,
+        scene: makeG8Scene(dfsSt, skipped, [], 'stack', dfsS, dfsVis),
+        duration: 700
+      });
+    }
 
     // ==================== 5. TOPOLOGICAL SORT QUEUE (DAG v1..v7, SLIDE 08_4) ====================
     const SEC_TS = { sectionId: 'topsort', sectionLabel: '05. Topological Sort Queue (DAG v1..v7)', badge: { icon: '📋', label: 'Topological Sort', tone: 'teal' } };
@@ -481,54 +872,169 @@ window.GraphSim = (function () {
     const done = new Set();
     const removed = new Set();
     let order = [];
+    let tsQ = [];
 
     pushStep({
       ...SEC_TS,
       file: 'main.cpp',
       line: L.main.ts,
       callStack: 'main() → topSortQueue(DAG7)',
-      subtitle: 'Terakhir: Topological Sort dengan Queue pada DAG v1..v7 (Slide 08_4 hal. 14–24)! Lihat badge "in:..." di atas tiap simpul yang menunjukkan jumlah panah masuk!',
-      scene: makeDagScene(indeg, topnum, done, null, removed, [], [], order)
+      subtitle: 'Terakhir: Topological Sort dengan Queue pada DAG v1..v7 (Slide 08_4)! Lihat badge "in:..." di atas tiap simpul.',
+      scene: makeDagScene(indeg, topnum, done, null, removed, [], tsQ, order),
+      duration: 1100
     });
 
     pushStep({
       ...SEC_TS,
       file: 'graph.cpp',
+      line: L.cpp.tsSig,
+      callStack: 'topSortQueue(DAG7)',
+      subtitle: 'Masuk ke prosedur topSortQueue di graph.cpp.',
+      scene: makeDagScene(indeg, topnum, done, null, removed, [], tsQ, order),
+      duration: 850
+    });
+
+    pushStep({
+      ...SEC_TS,
+      file: 'graph.cpp',
+      line: L.cpp.tsDecl,
+      callStack: 'queue<int> Q; int counter = 0;',
+      subtitle: 'Siapkan Queue kosong Q (khusus simpul in-degree 0) dan counter = 0.',
+      scene: makeDagScene(indeg, topnum, done, null, removed, [], tsQ, order),
+      duration: 850
+    });
+
+    pushStep({
+      ...SEC_TS,
+      file: 'graph.cpp',
+      line: L.cpp.tsInitFor,
+      callStack: 'for (int v = 1; v <= 7; v++)',
+      subtitle: 'Loop memeriksa indegree setiap simpul v1 sampai v7 untuk mencari yang belum punya prasyarat (in == 0).',
+      scene: makeDagScene(indeg, topnum, done, 'v1', removed, [], tsQ, order),
+      duration: 850
+    });
+
+    tsQ = ['v1'];
+    pushStep({
+      ...SEC_TS,
+      file: 'graph.cpp',
       line: L.cpp.tsInitQ,
-      callStack: 'Init Queue → hanya v1 yang indegree == 0!',
-      subtitle: 'Loop awal mencari semua simpul dengan indegree == 0. Hanya v1 yang tidak punya prasyarat (in:0), jadi v1 masuk Queue!',
-      scene: makeDagScene(indeg, topnum, done, 'v1', removed, [], ['v1'], order)
+      callStack: 'if (G.V[v1].indegree == 0) Q.push(v1);',
+      subtitle: 'Hanya v1 yang memiliki indegree == 0! Masukkan v1 ke dalam Queue Q.',
+      scene: makeDagScene(indeg, topnum, done, 'v1', removed, [], tsQ, order),
+      duration: 1000
     });
 
     const tsSteps = [
-      { v: 'v1', nbrs: ['v2', 'v3', 'v4'], qAfter: ['v2'], msg: 'Dequeue v1 (topnum=1)! Panah dari v1 dihapus → indegree v2(1→0!), v3(2→1), v4(3→2). Karena v2 jadi 0, enqueue v2!' },
-      { v: 'v2', nbrs: ['v4', 'v5'], qAfter: ['v5'], msg: 'Dequeue v2 (topnum=2)! Hapus panah v2 → indegree v4(2→1), v5(1→0!). Karena v5 jadi 0, enqueue v5!' },
-      { v: 'v5', nbrs: ['v4', 'v7'], qAfter: ['v4'], msg: 'Dequeue v5 (topnum=3)! Hapus panah v5 → indegree v4(1→0!), v7(2→1). Karena v4 jadi 0, enqueue v4!' },
-      { v: 'v4', nbrs: ['v3', 'v6', 'v7'], qAfter: ['v3', 'v7'], msg: 'Dequeue v4 (topnum=4)! Hapus 3 panah v4 → indegree v3(1→0!), v6(3→2), v7(1→0!). Keduanya (v3 & v7) masuk Queue!' },
-      { v: 'v3', nbrs: ['v6'], qAfter: ['v7'], msg: 'Dequeue v3 (topnum=5)! Hapus panah v3→v6 → indegree v6(2→1). Belum 0, jadi v6 masih menunggu!' },
-      { v: 'v7', nbrs: ['v6'], qAfter: ['v6'], msg: 'Dequeue v7 (topnum=6)! Hapus panah v7→v6 → indegree v6(1→0!). Akhirnya v6 bebas prasyarat → enqueue v6!' },
-      { v: 'v6', nbrs: [], qAfter: [], msg: 'Dequeue v6 (topnum=7)! Queue kosong! Semua 7 simpul selesai diurutkan!' }
+      { v: 'v1', nbrs: ['v2', 'v3', 'v4'], newlyZero: ['v2'] },
+      { v: 'v2', nbrs: ['v4', 'v5'],       newlyZero: ['v5'] },
+      { v: 'v5', nbrs: ['v4', 'v7'],       newlyZero: ['v4'] },
+      { v: 'v4', nbrs: ['v3', 'v6', 'v7'], newlyZero: ['v3', 'v7'] },
+      { v: 'v3', nbrs: ['v6'],             newlyZero: [] },
+      { v: 'v7', nbrs: ['v6'],             newlyZero: ['v6'] },
+      { v: 'v6', nbrs: [],                 newlyZero: [] }
     ];
 
     tsSteps.forEach((st, idx) => {
-      const hlEdges = st.nbrs.map((w) => `${st.v}-${w}`);
+      pushStep({
+        ...SEC_TS,
+        file: 'graph.cpp',
+        line: L.cpp.tsWhile,
+        callStack: `while (!Q.empty()) → Q=[${tsQ.join(',')}]`,
+        subtitle: `Cek while: Queue masih berisi [${tsQ.join(', ')}], lanjut proses simpul terdepan.`,
+        scene: makeDagScene(indeg, topnum, done, null, removed, [], tsQ, order),
+        duration: 700
+      });
+
+      tsQ = tsQ.slice(1);
+      pushStep({
+        ...SEC_TS,
+        file: 'graph.cpp',
+        line: L.cpp.tsPop,
+        callStack: `v = Q.front(); Q.pop(); → v = ${st.v}`,
+        subtitle: `Dequeue simpul ${st.v} dari Queue (indegree-nya 0, siap dikerjakan!).`,
+        scene: makeDagScene(indeg, topnum, done, st.v, removed, [], tsQ, order),
+        duration: 800
+      });
+
       done.add(st.v);
       topnum[st.v] = idx + 1;
       order.push(st.v);
-      st.nbrs.forEach((w) => {
-        indeg[w]--;
-        removed.add(`${st.v}-${w}`);
+      pushStep({
+        ...SEC_TS,
+        file: 'graph.cpp',
+        line: L.cpp.tsTopNum,
+        callStack: `G.V[${st.v}].topnum = ++counter (${idx + 1})`,
+        subtitle: `Beri nomor urut topologis: ${st.v}.topnum = ${idx + 1}!`,
+        scene: makeDagScene(indeg, topnum, done, st.v, removed, [], tsQ, order),
+        duration: 800
       });
+
       addConsole('ts', 'TopSort : ', st.v);
       pushStep({
         ...SEC_TS,
         file: 'graph.cpp',
-        line: st.nbrs.length ? L.cpp.tsDec : L.cpp.tsTopNum,
-        callStack: `Dequeue ${st.v} → topnum = ${idx + 1} (${idx + 1}/7)`,
-        subtitle: st.msg,
-        scene: makeDagScene(indeg, topnum, done, st.v, removed, hlEdges, st.qAfter, order),
-        highlightConsoleId: 'ts'
+        line: L.cpp.tsCout,
+        callStack: `cout << "${st.v} ";`,
+        subtitle: `Cetak ${st.v} ke Output Console!`,
+        scene: makeDagScene(indeg, topnum, done, st.v, removed, [], tsQ, order),
+        highlightConsoleId: 'ts',
+        duration: 800
       });
+
+      if (st.nbrs.length > 0) {
+        const hlEdges = st.nbrs.map((w) => `${st.v}-${w}`);
+        pushStep({
+          ...SEC_TS,
+          file: 'graph.cpp',
+          line: L.cpp.tsForW,
+          callStack: `for (w : neighbor(G, ${st.v})) → [${st.nbrs.join(',')}]`,
+          subtitle: `Telusuri semua panah keluar dari ${st.v} menuju [${st.nbrs.join(', ')}].`,
+          scene: makeDagScene(indeg, topnum, done, st.v, removed, hlEdges, tsQ, order),
+          duration: 750
+        });
+
+        st.nbrs.forEach((w) => {
+          indeg[w]--;
+          removed.add(`${st.v}-${w}`);
+        });
+        pushStep({
+          ...SEC_TS,
+          file: 'graph.cpp',
+          line: L.cpp.tsDec,
+          callStack: `indegree[${st.nbrs.join(',')}]--`,
+          subtitle: `Hapus panah dari ${st.v} dan kurangi indegree tetangga: ${st.nbrs.map((w) => `${w}→${indeg[w]}`).join(', ')}.`,
+          scene: makeDagScene(indeg, topnum, done, st.v, removed, hlEdges, tsQ, order),
+          duration: 950
+        });
+
+        if (st.newlyZero.length > 0) {
+          tsQ = [...tsQ, ...st.newlyZero];
+        }
+        pushStep({
+          ...SEC_TS,
+          file: 'graph.cpp',
+          line: L.cpp.tsPushW,
+          callStack: st.newlyZero.length
+            ? `indegree == 0 → Q.push(${st.newlyZero.join(',')})`
+            : 'Belum ada tetangga yang indegree-nya 0',
+          subtitle: st.newlyZero.length
+            ? `Cek if (indegree == 0): ${st.newlyZero.join(' & ')} sekarang bebas prasyarat (0) → masuk Queue!`
+            : `Cek if (indegree == 0): belum ada yang mencapai 0, lanjut ke iterasi berikutnya.`,
+          scene: makeDagScene(indeg, topnum, done, st.v, removed, [], tsQ, order),
+          duration: 950
+        });
+      }
+    });
+
+    pushStep({
+      ...SEC_TS,
+      file: 'graph.cpp',
+      line: L.cpp.tsCheck,
+      callStack: 'if (counter != 7) → FALSE (7 == 7, NO CYCLE!)',
+      subtitle: 'Cek akhir: apakah counter (7) != jumlah vertex (7)? Salah! Artinya DAG valid dan TIDAK ADA CYCLE!',
+      scene: makeDagScene(indeg, topnum, done, null, removed, [], [], order),
+      duration: 1200
     });
 
     pushStep({

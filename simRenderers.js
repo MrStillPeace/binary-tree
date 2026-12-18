@@ -524,7 +524,7 @@ window.SimRenderers = (function () {
         <p class="blueprint-desc">Beda jumlah relasi, beda desain pointer di dalam <code>ElmStudent</code>:</p>
       </div>
       <div class="blueprint-diagram">
-        <svg viewBox="0 0 680 232" class="blueprint-svg" role="img" aria-label="Cetak biru ADT MLL 1-to-N dan M-to-N">
+        <svg viewBox="0 0 680 232" preserveAspectRatio="xMidYMid meet" class="blueprint-svg" role="img" aria-label="Cetak biru ADT MLL 1-to-N dan M-to-N">
           <defs>
             <marker id="bpMllB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 1 L10 5 L0 9z" fill="#0284c7"/></marker>
             <marker id="bpMllP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 1 L10 5 L0 9z" fill="#db2777"/></marker>
@@ -573,7 +573,7 @@ window.SimRenderers = (function () {
         <p class="blueprint-desc">Array <code>Vertex</code> menyimpan status &amp; indegree, tiap baris terhubung ke linked list <code>Neighbor</code>:</p>
       </div>
       <div class="blueprint-diagram">
-        <svg viewBox="0 0 680 265" class="blueprint-svg" role="img" aria-label="Cetak biru ADT Graph dengan Array Vertex dan Linked List Neighbor">
+        <svg viewBox="0 0 680 265" preserveAspectRatio="xMidYMid meet" class="blueprint-svg" role="img" aria-label="Cetak biru ADT Graph dengan Array Vertex dan Linked List Neighbor">
           <defs>
             <marker id="bpGrArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 1 L10 5 L0 9z" fill="#0d9488"/></marker>
           </defs>

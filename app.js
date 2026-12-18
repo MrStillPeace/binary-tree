@@ -19,6 +19,13 @@
     body: document.body,
     appRoot: document.getElementById('appRoot'),
     topNav: document.getElementById('topNav'),
+    btnMenuOpen: document.getElementById('btnMenuOpen'),
+    btnMenuClose: document.getElementById('btnMenuClose'),
+    btnModeIndicator: document.getElementById('btnModeIndicator'),
+    modeIndicatorIcon: document.getElementById('modeIndicatorIcon'),
+    modeIndicatorText: document.getElementById('modeIndicatorText'),
+    navDrawer: document.getElementById('navDrawer'),
+    drawerTopicBtns: Array.from(document.querySelectorAll('[data-drawer-topic]')),
     topicBtns: Array.from(document.querySelectorAll('[data-topic-btn]')),
     modeBtns: Array.from(document.querySelectorAll('[data-mode-btn]')),
     btnCheatSheet: document.getElementById('btnCheatSheet'),
@@ -451,13 +458,13 @@
     if (targetRow) targetRow.classList.add('is-active');
 
     const cssLineHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--line-height')) || CODE_LINE_HEIGHT;
-    const offsetY = targetRow ? Math.max(0, targetRow.offsetTop - 12) : (lineNumber - 1) * cssLineHeight;
+    const offsetY = targetRow ? targetRow.offsetTop : 8 + (lineNumber - 1) * cssLineHeight;
     bar.style.transform = `translateY(${offsetY}px)`;
     bar.classList.add('visible');
 
     const vpHeight = el.codeViewport.clientHeight;
     if (vpHeight > 0) {
-      const targetTop = Math.max(0, offsetY + 12 - vpHeight * 0.42);
+      const targetTop = Math.max(0, offsetY - vpHeight * 0.42);
       el.codeViewport.scrollTo({ top: targetTop, behavior: 'smooth' });
     }
   }
@@ -1092,18 +1099,25 @@
     el.body.dataset.topic = currentTopic;
     el.body.dataset.mode = currentMode;
 
-    // Sync top topic tabs
+    // Sync top topic tabs & drawer topic buttons
     el.topicBtns.forEach((btn) => {
       const active = btn.dataset.topicBtn === currentTopic;
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
     });
+    el.drawerTopicBtns.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.drawerTopic === currentTopic);
+    });
 
-    // Sync mode switch
+    // Sync mode switch & compact header indicator
     el.modeBtns.forEach((btn) => {
       const active = btn.dataset.modeBtn === currentMode;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
+    if (el.modeIndicatorIcon && el.modeIndicatorText) {
+      el.modeIndicatorIcon.textContent = currentMode === 'sim' ? '🎬' : '📖';
+      el.modeIndicatorText.textContent = currentMode === 'sim' ? 'Simulasi' : 'Materi';
+    }
 
     // Toggle main views
     el.guideView.hidden = currentMode !== 'guide';
@@ -1124,9 +1138,95 @@
   }
 
   // =========================================================================
-  // BAGIAN F: EVENT BINDINGS
+  // BAGIAN F: NAVIGATION DRAWER & EVENT BINDINGS
   // =========================================================================
+  function setupNavigationDrawer() {
+    const drawer = el.navDrawer;
+    const openBtn = el.btnMenuOpen;
+    const closeBtn = el.btnMenuClose;
+    if (!drawer || !openBtn) return { openDrawer: () => {}, closeDrawer: () => {} };
+
+    const scroller = drawer.querySelector('.nav-drawer-scroller');
+    const sheet = drawer.querySelector('.nav-drawer-sheet');
+    let pendingAfterClose = null;
+
+    async function openDrawer() {
+      if (drawer.open) return;
+      drawer.showModal();
+      if (!CSS.supports('scroll-initial-target', 'nearest')) {
+        scroller.scrollTo({ left: scroller.offsetWidth, behavior: 'instant' });
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      }
+      scroller.scrollTo({ left: 0, behavior: 'auto' });
+    }
+
+    function closeDrawer(afterCloseCb) {
+      if (!drawer.open) {
+        if (typeof afterCloseCb === 'function') afterCloseCb();
+        return;
+      }
+      pendingAfterClose = typeof afterCloseCb === 'function' ? afterCloseCb : null;
+      scroller.scrollTo({ left: scroller.offsetWidth, behavior: 'auto' });
+    }
+
+    function onDrawerOpened() {
+      openBtn.setAttribute('aria-expanded', 'true');
+    }
+
+    function onDrawerClosed() {
+      if (drawer.open) drawer.close();
+      openBtn.setAttribute('aria-expanded', 'false');
+      if (pendingAfterClose) {
+        const cb = pendingAfterClose;
+        pendingAfterClose = null;
+        cb();
+      }
+    }
+
+    const visibleThreshold = Math.min(0.02, 1 / Math.max(window.innerWidth, 320));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry) return;
+        if (entry.intersectionRatio < visibleThreshold && drawer.open) onDrawerClosed();
+        if (entry.intersectionRatio >= 0.99 && drawer.open) onDrawerOpened();
+      },
+      { root: drawer, threshold: [visibleThreshold, 0.99] }
+    );
+    observer.observe(sheet);
+
+    // Fallback backdrop fade untuk browser tanpa scroll-driven animations
+    if (!CSS.supports('animation-timeline: scroll()')) {
+      scroller.addEventListener('scroll', () => {
+        const width = sheet.offsetWidth || 1;
+        const ratio = Math.max(0, Math.min(1, 1 - scroller.scrollLeft / width));
+        drawer.style.setProperty('--drawer-backdrop', String(ratio));
+      }, { passive: true });
+    }
+
+    openBtn.addEventListener('click', openDrawer);
+    if (el.btnModeIndicator) el.btnModeIndicator.addEventListener('click', openDrawer);
+    if (closeBtn) closeBtn.addEventListener('click', () => closeDrawer());
+
+    // Light-dismiss ketika klik di luar sheet
+    drawer.addEventListener('click', (event) => {
+      if (!sheet.contains(event.target)) closeDrawer();
+    });
+
+    // Tombol Escape
+    drawer.addEventListener('cancel', (event) => {
+      if (event.cancelable) {
+        event.preventDefault();
+        closeDrawer();
+      }
+    });
+
+    return { openDrawer, closeDrawer };
+  }
+
   function bindEvents() {
+    const drawerCtrl = setupNavigationDrawer();
+
     // Topic tabs click & keyboard arrows
     el.topicBtns.forEach((btn, idx) => {
       btn.addEventListener('click', () => setTopicAndMode(btn.dataset.topicBtn, currentMode));
@@ -1141,9 +1241,20 @@
       });
     });
 
-    // Mode switch
+    // Drawer topic buttons
+    el.drawerTopicBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const topic = btn.dataset.drawerTopic;
+        drawerCtrl.closeDrawer(() => setTopicAndMode(topic, currentMode));
+      });
+    });
+
+    // Mode switch inside drawer
     el.modeBtns.forEach((btn) => {
-      btn.addEventListener('click', () => setTopicAndMode(currentTopic, btn.dataset.modeBtn));
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.modeBtn;
+        drawerCtrl.closeDrawer(() => setTopicAndMode(currentTopic, mode));
+      });
     });
 
     el.tocLaunchSim.addEventListener('click', () => setTopicAndMode(currentTopic, 'sim'));
@@ -1152,7 +1263,9 @@
     if (el.btnCheatSheet && el.cheatSheetDialog) {
       el.btnCheatSheet.addEventListener('click', () => {
         if (isPlaying) setPlaying(false);
-        el.cheatSheetDialog.showModal();
+        drawerCtrl.closeDrawer(() => {
+          el.cheatSheetDialog.showModal();
+        });
       });
       el.cheatSheetDialog.addEventListener('click', (e) => {
         if (e.target === el.cheatSheetDialog) el.cheatSheetDialog.close();
@@ -1238,6 +1351,7 @@
     document.addEventListener('keydown', (e) => {
       if (currentMode !== 'sim') return;
       if (el.cheatSheetDialog && el.cheatSheetDialog.open) return;
+      if (el.navDrawer && el.navDrawer.open) return;
       const tag = e.target && e.target.tagName;
       if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
 
