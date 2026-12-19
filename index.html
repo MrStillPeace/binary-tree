@@ -94,11 +94,23 @@
                 <button type="button" id="tocLaunchSim" class="toc-sim-btn">
                   ▶ Buka Simulasi Bab Ini
                 </button>
+                <button type="button" id="tocLaunchPseudo" class="toc-pseudo-btn">
+                  📝 Pseudocode Bab Ini
+                </button>
               </div>
             </aside>
 
             <div id="guideContent" class="guide-articles"></div>
           </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 1.5: PSEUDOCODE & BEDAH LOGIKA ==================== -->
+      <section id="pseudoView" class="pseudo-view" aria-label="Pseudocode dan Penjelasan Baris-per-Baris" hidden>
+        <div class="pseudo-container">
+          <div id="pseudoHero" class="guide-hero"></div>
+          <div id="pseudoQuickNav" class="pseudo-quick-nav" aria-label="Pilih Algoritma Pseudocode"></div>
+          <div id="pseudoCards" class="pseudo-cards"></div>
         </div>
       </section>
 
@@ -406,6 +418,15 @@
               <span class="drawer-item-check" aria-hidden="true">✓</span>
             </button>
 
+            <button type="button" class="drawer-item" data-mode-btn="pseudo" aria-pressed="false">
+              <span class="drawer-item-icon" aria-hidden="true">📝</span>
+              <span class="drawer-item-text">
+                <strong>Pseudocode &amp; Penjelasan</strong>
+                <small>Notasi algoritma MLL, Tree &amp; Graph baris-per-baris</small>
+              </span>
+              <span class="drawer-item-check" aria-hidden="true">✓</span>
+            </button>
+
             <button type="button" class="drawer-item" data-mode-btn="sim" aria-pressed="false">
               <span class="drawer-item-icon" aria-hidden="true">🎬</span>
               <span class="drawer-item-text">
@@ -518,6 +539,7 @@
   <script defer src="guideMll.js"></script>
   <script defer src="guideTree.js"></script>
   <script defer src="guideGraph.js"></script>
+  <script defer src="pseudoData.js"></script>
   <script defer src="app.js"></script>
 </body>
 </html>

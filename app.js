@@ -36,7 +36,14 @@
     guideHero: document.getElementById('guideHero'),
     guideToc: document.getElementById('guideToc'),
     tocLaunchSim: document.getElementById('tocLaunchSim'),
+    tocLaunchPseudo: document.getElementById('tocLaunchPseudo'),
     guideContent: document.getElementById('guideContent'),
+
+    // Pseudocode View
+    pseudoView: document.getElementById('pseudoView'),
+    pseudoHero: document.getElementById('pseudoHero'),
+    pseudoQuickNav: document.getElementById('pseudoQuickNav'),
+    pseudoCards: document.getElementById('pseudoCards'),
 
     // Studio View
     studioView: document.getElementById('studioView'),
@@ -299,6 +306,9 @@
     });
 
     el.tocLaunchSim.textContent = `▶ Simulasi ${guide.shortTitle} Studio`;
+    if (el.tocLaunchPseudo) {
+      el.tocLaunchPseudo.textContent = `📝 Pseudocode ${guide.shortTitle}`;
+    }
 
     // 3. Content HTML + Interactive Bindings + Quiz
     el.guideContent.innerHTML = guide.renderHtml();
@@ -317,6 +327,225 @@
 
     // Scroll guide back to top
     el.guideView.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  // =========================================================================
+  // BAGIAN A2: PSEUDOCODE & BEDAH LOGIKA BARIS-PER-BARIS (MLL, TREE, GRAPH)
+  // =========================================================================
+  const PSEUDO_KEYWORDS = new Set([
+    'procedure', 'endprocedure', 'function', 'endfunction',
+    'kamus', 'algoritma', 'Type', 'if', 'then', 'else', 'endif',
+    'while', 'do', 'endwhile', 'for', 'to', 'endfor',
+    'return', 'and', 'or', 'not', 'input', 'output', 'pointer', 'of', 'array',
+    'NIL', 'new', 'Primitif'
+  ]);
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function formatPseudoLineHtml(line) {
+    let html = '';
+    let i = 0;
+    const len = line.length;
+
+    while (i < len) {
+      // Komentar kurung kurawal { ... }
+      if (line[i] === '{') {
+        const end = line.indexOf('}', i);
+        const slice = end === -1 ? line.slice(i) : line.slice(i, end + 1);
+        html += `<span class="ptok-comment">${escapeHtml(slice)}</span>`;
+        i = end === -1 ? len : end + 1;
+        continue;
+      }
+      // String literal "..."
+      if (line[i] === '"') {
+        let j = i + 1;
+        while (j < len && line[j] !== '"') j++;
+        html += `<span class="ptok-string">${escapeHtml(line.slice(i, j + 1))}</span>`;
+        i = j + 1;
+        continue;
+      }
+      // Simbol panah & operator khusus algoritma
+      if (line[i] === '←' || line[i] === '→' || line[i] === '≠') {
+        html += `<span class="ptok-op">${line[i]}</span>`;
+        i++;
+        continue;
+      }
+      // Kata / Keyword
+      if (/[A-Za-z_]/.test(line[i])) {
+        let j = i;
+        while (j < len && /[A-Za-z0-9_]/.test(line[j])) j++;
+        const word = line.slice(i, j);
+        if (PSEUDO_KEYWORDS.has(word)) {
+          html += `<span class="ptok-kw">${escapeHtml(word)}</span>`;
+        } else if (/^(integer|string|boolean|char|real|infotype|adrNode|adrClass|adrStudent|adrCourse|adrStudentMN|ElmClass|ElmStudent|ElmCourse|ElmStudentMN|ListClass|ListStudent|ListCourse|ListStudentMN|Node|Graph|Vertex|Neighbor|Queue|Stack)$/.test(word)) {
+          html += `<span class="ptok-type">${escapeHtml(word)}</span>`;
+        } else {
+          html += escapeHtml(word);
+        }
+        i = j;
+        continue;
+      }
+      // Angka
+      if (/[0-9]/.test(line[i]) && (i === 0 || !/[A-Za-z_]/.test(line[i - 1]))) {
+        let j = i;
+        while (j < len && /[0-9]/.test(line[j])) j++;
+        html += `<span class="ptok-num">${line.slice(i, j)}</span>`;
+        i = j;
+        continue;
+      }
+      html += escapeHtml(line[i]);
+      i++;
+    }
+    return html;
+  }
+
+  function renderPseudoTopic(topic) {
+    const data = window.PseudoData && window.PseudoData[topic];
+    if (!data || !el.pseudoView) return;
+
+    // 1. Hero Banner
+    el.pseudoHero.className = `guide-hero tone-${data.tone}`;
+    el.pseudoHero.innerHTML = `
+      <div class="hero-top-row">
+        <span class="hero-badge">${data.heroBadge}</span>
+        <div class="pseudo-hero-actions">
+          <button type="button" class="hero-sim-cta hero-cta-secondary" data-pseudo-to-guide="${topic}">📖 Materi Visual</button>
+          <button type="button" class="hero-sim-cta" data-pseudo-to-sim="${topic}">▶ Simulasi Studio</button>
+        </div>
+      </div>
+      <h1 class="hero-title">${data.heroTitle}</h1>
+      <p class="hero-desc">${data.heroDesc}</p>
+    `;
+
+    el.pseudoHero.querySelector('[data-pseudo-to-guide]')?.addEventListener('click', () => setTopicAndMode(topic, 'guide'));
+    el.pseudoHero.querySelector('[data-pseudo-to-sim]')?.addEventListener('click', () => setTopicAndMode(topic, 'sim'));
+
+    // 2. Quick-jump algorithm pills
+    clearEl(el.pseudoQuickNav);
+    data.items.forEach((item, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `pseudo-pill-btn${idx === 0 ? ' active' : ''}`;
+      btn.textContent = `${idx + 1}. ${item.title.split('—')[0].trim()}`;
+      btn.addEventListener('click', () => {
+        el.pseudoQuickNav.querySelectorAll('.pseudo-pill-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        const target = document.getElementById(`pcard-${item.id}`);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      el.pseudoQuickNav.appendChild(btn);
+    });
+
+    // 3. Render interactive pseudocode cards
+    clearEl(el.pseudoCards);
+    data.items.forEach((item) => {
+      const card = document.createElement('article');
+      card.id = `pcard-${item.id}`;
+      card.className = `pseudo-card tone-${data.tone}`;
+
+      let activeIdx = 0;
+
+      const linesHtml = item.lines.map((ln, idx) => `
+        <button type="button" class="pseudo-line-row${idx === 0 ? ' is-active' : ''}" data-pline-idx="${idx}">
+          <span class="pseudo-line-num">${idx + 1}</span>
+          <span class="pseudo-line-code">${formatPseudoLineHtml(ln.code)}</span>
+        </button>
+      `).join('');
+
+      card.innerHTML = `
+        <div class="pseudo-card-head">
+          <div class="pseudo-card-title-wrap">
+            <span class="pseudo-badge">${item.badge}</span>
+            <h2 class="pseudo-card-title">${escapeHtml(item.title)}</h2>
+          </div>
+          <div class="pseudo-card-meta">
+            <span class="pseudo-complexity">${escapeHtml(item.complexity)}</span>
+            <button type="button" class="pseudo-copy-btn" aria-label="Salin Pseudocode">📋 Salin</button>
+          </div>
+        </div>
+
+        <p class="pseudo-summary">${escapeHtml(item.summary)}</p>
+
+        <div class="pseudo-split">
+          <div class="pseudo-code-box" role="region" aria-label="Pseudocode ${escapeHtml(item.title)}">
+            <div class="pseudo-code-bar">
+              <span class="pseudo-code-bar-title">Algoritma (Klik baris untuk bedah)</span>
+              <span class="pseudo-code-bar-count">${item.lines.length} baris</span>
+            </div>
+            <div class="pseudo-code-lines">${linesHtml}</div>
+          </div>
+
+          <div class="pseudo-explain-box">
+            <div class="pseudo-explain-head">
+              <span class="pseudo-explain-step" data-pstep-label>Baris 1 / ${item.lines.length}</span>
+              <div class="pseudo-explain-nav">
+                <button type="button" class="pseudo-step-btn" data-pstep-prev aria-label="Baris sebelumnya">← Prev</button>
+                <button type="button" class="pseudo-step-btn" data-pstep-next aria-label="Baris berikutnya">Next →</button>
+              </div>
+            </div>
+
+            <div class="pseudo-active-preview">
+              <div class="pseudo-preview-label">Baris Sedang Dibedah:</div>
+              <code class="pseudo-preview-code" data-pstep-code></code>
+            </div>
+
+            <div class="pseudo-explain-body">
+              <div class="pseudo-preview-label">Penjelasan Logika:</div>
+              <p class="pseudo-explain-text" data-pstep-text></p>
+            </div>
+
+            <div class="pseudo-tip-box">
+              <strong>💡 Catatan UAS &amp; Code::Blocks:</strong>
+              <span>${escapeHtml(item.tip)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const rowBtns = Array.from(card.querySelectorAll('.pseudo-line-row'));
+      const stepLabel = card.querySelector('[data-pstep-label]');
+      const stepCode = card.querySelector('[data-pstep-code]');
+      const stepText = card.querySelector('[data-pstep-text]');
+      const prevBtn = card.querySelector('[data-pstep-prev]');
+      const nextBtn = card.querySelector('[data-pstep-next]');
+      const copyBtn = card.querySelector('.pseudo-copy-btn');
+
+      function selectLine(idx) {
+        activeIdx = Math.max(0, Math.min(item.lines.length - 1, idx));
+        const cur = item.lines[activeIdx];
+        rowBtns.forEach((r, i) => r.classList.toggle('is-active', i === activeIdx));
+        stepLabel.textContent = `Baris ${activeIdx + 1} / ${item.lines.length}`;
+        stepCode.innerHTML = formatPseudoLineHtml(cur.code);
+        stepText.textContent = cur.explain;
+        prevBtn.disabled = activeIdx === 0;
+        nextBtn.disabled = activeIdx === item.lines.length - 1;
+      }
+
+      rowBtns.forEach((btn, idx) => {
+        btn.addEventListener('click', () => selectLine(idx));
+      });
+      prevBtn.addEventListener('click', () => selectLine(activeIdx - 1));
+      nextBtn.addEventListener('click', () => selectLine(activeIdx + 1));
+
+      copyBtn.addEventListener('click', () => {
+        const plain = item.lines.map((l) => l.code).join('\n');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(plain).then(() => {
+            copyBtn.textContent = '✓ Tersalin!';
+            setTimeout(() => { copyBtn.textContent = '📋 Salin'; }, 1600);
+          }).catch(() => {});
+        }
+      });
+
+      selectLine(0);
+      el.pseudoCards.appendChild(card);
+    });
+
+    el.pseudoView.scrollTo({ top: 0, behavior: 'instant' });
   }
 
   // =========================================================================
@@ -1115,16 +1344,27 @@
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
     if (el.modeIndicatorIcon && el.modeIndicatorText) {
-      el.modeIndicatorIcon.textContent = currentMode === 'sim' ? '🎬' : '📖';
-      el.modeIndicatorText.textContent = currentMode === 'sim' ? 'Simulasi' : 'Materi';
+      if (currentMode === 'sim') {
+        el.modeIndicatorIcon.textContent = '🎬';
+        el.modeIndicatorText.textContent = 'Simulasi';
+      } else if (currentMode === 'pseudo') {
+        el.modeIndicatorIcon.textContent = '📝';
+        el.modeIndicatorText.textContent = 'Pseudocode';
+      } else {
+        el.modeIndicatorIcon.textContent = '📖';
+        el.modeIndicatorText.textContent = 'Materi';
+      }
     }
 
     // Toggle main views
     el.guideView.hidden = currentMode !== 'guide';
+    if (el.pseudoView) el.pseudoView.hidden = currentMode !== 'pseudo';
     el.studioView.hidden = currentMode !== 'sim';
 
     if (currentMode === 'guide') {
       renderGuideTopic(currentTopic);
+    } else if (currentMode === 'pseudo') {
+      renderPseudoTopic(currentTopic);
     } else {
       if (topicChanged || steps.length === 0 || (steps[0] && (steps[0].engine || 'tree') !== (currentTopic === 'tree' ? 'tree' : currentTopic))) {
         mountSimulator(currentTopic);
@@ -1258,6 +1498,9 @@
     });
 
     el.tocLaunchSim.addEventListener('click', () => setTopicAndMode(currentTopic, 'sim'));
+    if (el.tocLaunchPseudo) {
+      el.tocLaunchPseudo.addEventListener('click', () => setTopicAndMode(currentTopic, 'pseudo'));
+    }
 
     // Native <dialog> Cheat Sheet UAS + fallback backdrop light-dismiss
     if (el.btnCheatSheet && el.cheatSheetDialog) {
